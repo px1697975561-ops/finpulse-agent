@@ -3,232 +3,524 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FinPulse（账单脉搏）— AI 个人消费账单诊断与财务规划 Agent</title>
-  <meta name="description" content="FinPulse（账单脉搏）：基于 Tool Calling 确定性计算与金融合规护栏的 AI 个人消费账单诊断与财务规划 Agent。" />
+  <title>FinPulse（账单脉搏）V2.0 — AI 个人消费账单诊断与财务规划 Agent</title>
+  <meta name="description" content="FinPulse V2.0：支持 Tool Calling 零算术幻觉、24h 消费热力图、五维财务雷达沙盘、Human-in-the-Loop 人工纠偏与离线 Eval 评测台的 AI 财务规划 Agent。" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Top Header -->
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="brand">
-        <div class="brand-mark">FP</div>
-        <div>
-          <div class="brand-title-row">
-            <span class="brand-title">FinPulse · 账单脉搏</span>
-            <span id="mode-badge" class="badge badge-emerald">
-              <span class="status-dot"></span>本地零门槛引擎（免 Key）
-            </span>
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-mark">FP</div>
+          <div>
+            <div class="brand-title">FinPulse · 账单脉搏</div>
+            <div class="brand-ver">AI Financial Agent · V2.0</div>
           </div>
-          <div class="brand-subtitle">AI 个人消费账单诊断与财务规划 Agent · 本地优先 · 0% 算术幻觉</div>
-        </div>
-      </div>
-
-      <div class="header-actions">
-        <button type="button" class="btn" id="btn-view-tx">📋 账单明细</button>
-        <button type="button" class="btn" id="btn-open-api">⚙️ API 配置</button>
-        <button type="button" class="btn" id="btn-export-report">⬇️ 导出报告</button>
-        <button type="button" class="btn btn-primary" id="btn-open-prd">📄 架构与 PRD</button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main 3-Column Workbench -->
-  <main class="workbench">
-    <!-- LEFT COLUMN: Data Input + Agent Execution Trace -->
-    <section class="col-stack">
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">1. 账单数据源</div>
-          <span class="badge badge-emerald">本地解析不上传</span>
         </div>
 
-        <div class="tab-bar" role="tablist">
-          <button type="button" class="tab-btn active" data-tab="preset">一键预设</button>
-          <button type="button" class="tab-btn" data-tab="paste">粘贴文本</button>
-          <button type="button" class="tab-btn" data-tab="upload">上传 CSV</button>
-        </div>
+        <nav aria-label="主导航">
+          <div class="nav-section-label">工作台视图</div>
+          <div class="nav-list">
+            <button type="button" class="nav-item active" data-view="overview">
+              <span class="nav-item-left"><span>📊</span><span>财务诊断总览</span></span>
+              <span class="nav-pill">总览</span>
+            </button>
+            <button type="button" class="nav-item" data-view="agent">
+              <span class="nav-item-left"><span>🤖</span><span>Agent 决策台</span></span>
+              <span class="nav-pill" id="nav-pill-hitl">4 Tools</span>
+            </button>
+            <button type="button" class="nav-item" data-view="sandbox">
+              <span class="nav-item-left"><span>🎯</span><span>目标攒钱沙盘</span></span>
+              <span class="nav-pill" id="nav-pill-save">+¥0</span>
+            </button>
+            <button type="button" class="nav-item" data-view="eval">
+              <span class="nav-item-left"><span>🧪</span><span>Eval 评测与架构</span></span>
+              <span class="nav-pill">PM</span>
+            </button>
+          </div>
+        </nav>
 
-        <!-- Tab 1: Presets -->
-        <div class="tab-panel active" id="panel-preset">
-          <div class="preset-list" id="preset-list"></div>
-        </div>
-
-        <!-- Tab 2: Paste -->
-        <div class="tab-panel" id="panel-paste">
-          <textarea
-            id="paste-textarea"
-            class="textarea-bill mono"
-            placeholder="支持直接粘贴自由文本，每行一笔，例如：&#10;12-01 09:10 瑞幸咖啡 19.9&#10;12-01 12:20 美团外卖麻辣烫 36.5&#10;12-02 23:15 淘宝凑单卫衣 168&#10;12-03 爱奇艺自动续费会员 25"
-          ></textarea>
-          <button type="button" class="btn btn-emerald" id="btn-parse-paste" style="width:100%;margin-top:8px;">
-            启动 Agent 诊断粘贴账单
+        <!-- Active Bill Mini Summary -->
+        <div class="sidebar-summary">
+          <div class="sidebar-summary-head">
+            <span>当前诊断账单</span>
+            <span class="badge badge-emerald" id="side-tx-badge" style="padding:1px 7px;">-- 笔</span>
+          </div>
+          <div class="sidebar-summary-name" id="side-bill-name">加载中...</div>
+          <div class="sidebar-summary-stats">
+            <div>
+              <div class="mini-stat-label">本月支出</div>
+              <div class="mini-stat-val tabular" id="side-total">--</div>
+            </div>
+            <div>
+              <div class="mini-stat-label">健康分</div>
+              <div class="mini-stat-val tabular" style="color:var(--emerald-dark);" id="side-score">--</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm" id="btn-open-tx" style="width:100%;margin-top:4px;">
+            📋 查看明细 &amp; 人工纠偏
           </button>
         </div>
+      </div>
 
-        <!-- Tab 3: Upload CSV -->
-        <div class="tab-panel" id="panel-upload">
+      <div class="sidebar-bottom">
+        <span id="sidebar-mode-badge" class="badge badge-emerald" style="justify-content:center;">
+          <span class="status-dot"></span>本地零门槛引擎
+        </span>
+        <button type="button" class="btn btn-sm" id="btn-open-api" style="width:100%;">
+          ⚙️ 配置真实大模型 API
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="main-area">
+      <!-- Top Context Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title" id="page-title">财务诊断总览</h1>
+          <div class="scenario-strip" role="group" aria-label="快捷场景切换">
+            <button type="button" class="scenario-btn active" data-preset="grad_student">🎓 研一生活费</button>
+            <button type="button" class="scenario-btn" data-preset="intern_newbie">💼 实习打工人</button>
+            <button type="button" class="scenario-btn" data-preset="saving_sprint">🚀 冲刺攒钱党</button>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn" id="btn-open-import">📥 导入 / 粘贴账单</button>
+          <button type="button" class="btn btn-primary" id="btn-export-report">⬇️ 导出诊断报告</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- VIEW 1: OVERVIEW DASHBOARD -->
+        <section class="view-panel active" id="view-overview">
+          <!-- 4 KPI Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">本月总支出</span>
+                <span class="badge badge-slate">Tool 1 核验</span>
+              </div>
+              <div class="kpi-value tabular" id="kpi-total">--</div>
+              <div class="kpi-sub" id="kpi-total-sub">--</div>
+              <div class="kpi-progress"><div class="kpi-progress-fill" id="kpi-total-bar" style="width:0%"></div></div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">五维财务健康分</span>
+                <span class="badge badge-emerald" id="kpi-score-badge">评级 --</span>
+              </div>
+              <div class="kpi-value emerald tabular" id="kpi-score">--</div>
+              <div class="kpi-sub" id="kpi-score-sub">--</div>
+              <div class="kpi-progress"><div class="kpi-progress-fill" id="kpi-score-bar" style="width:0%"></div></div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">隐形异常消费</span>
+                <span class="badge badge-amber">Tool 2 扫描</span>
+              </div>
+              <div class="kpi-value amber tabular" id="kpi-anomaly">--</div>
+              <div class="kpi-sub" id="kpi-anomaly-sub">--</div>
+              <div class="kpi-progress"><div class="kpi-progress-fill" id="kpi-anomaly-bar" style="width:0%;background:#d97706;"></div></div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">沙盘预计月省</span>
+                <span class="badge badge-indigo">可互动微调</span>
+              </div>
+              <div class="kpi-value indigo tabular" id="kpi-save">--</div>
+              <div class="kpi-sub" id="kpi-save-sub">--</div>
+              <div class="kpi-progress"><div class="kpi-progress-fill" id="kpi-save-bar" style="width:0%;background:#4f46e5;"></div></div>
+            </div>
+          </div>
+
+          <!-- Spacious Dual Charts -->
+          <div class="grid-2-wide">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">消费结构分布</div>
+                  <div class="card-subtitle">点击任意类目可直接查看明细并人工纠偏分类</div>
+                </div>
+                <span class="badge badge-emerald">0% 算术幻觉</span>
+              </div>
+              <div class="donut-wrap">
+                <div class="donut-svg-box" id="donut-svg-box"></div>
+                <div class="legend-list" id="donut-legend"></div>
+              </div>
+              <div class="rule-bar-wrap">
+                <div class="rule-bar-head">
+                  <span><strong>50/30/20 现金流评估</strong></span>
+                  <span>基准：必要 ≤50% · 弹性 ≤30% · 储蓄 ≥20%</span>
+                </div>
+                <div class="rule-bar-track">
+                  <div class="rule-seg-needs" id="bar-needs" style="width:50%"></div>
+                  <div class="rule-seg-wants" id="bar-wants" style="width:35%"></div>
+                  <div class="rule-seg-save" id="bar-save" style="width:15%"></div>
+                </div>
+                <div class="rule-legend" id="rule-legend"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">消费节律与时段诊断</div>
+                  <div class="card-subtitle">一键切换日期脉冲与 24 小时冲动时段热力分布</div>
+                </div>
+                <div class="seg-group">
+                  <button type="button" class="seg-btn active" data-chart-mode="daily">每日脉冲</button>
+                  <button type="button" class="seg-btn" data-chart-mode="hourly">24h 时段热力</button>
+                </div>
+              </div>
+              <div class="chart-box">
+                <div id="overview-right-chart"></div>
+                <div class="chart-tooltip" id="overview-chart-tooltip"></div>
+              </div>
+              <div id="right-chart-hint" style="margin-top:10px;font-size:12px;color:var(--text-muted);"></div>
+            </div>
+          </div>
+
+          <!-- Anomaly Cards + Guided Next Step -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">隐形消费漏点扫描结果</div>
+                <div class="card-subtitle">基于时间分布与频次特征自动识别三大高损耗消费模式</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="btn-go-agent">🤖 进入 Agent 决策台追问</button>
+                <button type="button" class="btn btn-emerald btn-sm" id="btn-go-sandbox">🎯 进入攒钱沙盘推演 →</button>
+              </div>
+            </div>
+            <div class="anomaly-grid" id="anomaly-grid"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: AGENT STUDIO & AI ADVISOR -->
+        <section class="view-panel" id="view-agent">
+          <div class="grid-agent">
+            <!-- Left: Tool Calling Pipeline + Sanitized Prompt Inspector -->
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">Agent 执行流水线（Tool Calling Trace）</div>
+                    <div class="card-subtitle">确定性工具先算清账，再由大模型做归因与策略生成</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="badge badge-emerald mono" id="trace-status">4/4 Tools Done</span>
+                    <button type="button" class="btn btn-sm" id="btn-rerun-agent">↻ 重跑</button>
+                  </div>
+                </div>
+                <div class="trace-list" id="trace-list"></div>
+              </div>
+
+              <!-- Privacy-by-Design Sanitized Context Viewer -->
+              <div class="card">
+                <div class="card-header" style="margin-bottom:8px;">
+                  <div>
+                    <div class="card-title">🔒 隐私脱敏上下文预览（Privacy-by-Design）</div>
+                    <div class="card-subtitle">开启 BYOK 真实模型时，仅发送以下脱敏汇总 JSON，绝不传输原始商户明细</div>
+                  </div>
+                </div>
+                <button type="button" class="trace-json-toggle" id="btn-toggle-context">查看发送给 LLM 的脱敏上下文 ▾</button>
+                <pre class="trace-json-box mono" id="sanitized-context-pre"></pre>
+              </div>
+            </div>
+
+            <!-- Right: Spacious AI Financial Advisor Chat -->
+            <div class="card chat-card">
+              <div class="chat-header">
+                <div class="card-title">
+                  <span class="status-dot"></span>AI 财务诊断顾问
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span id="chat-mode-badge" class="badge badge-emerald">本地零门槛引擎</span>
+                  <span class="badge badge-amber">🛡️ Guardrail</span>
+                </div>
+              </div>
+
+              <div class="chat-messages" id="chat-messages"></div>
+
+              <div class="chat-footer">
+                <div class="quick-chips">
+                  <button type="button" class="chip" data-q="我想下个月多攒 800 块，帮我拆解怎么减？">🎯 月省 ¥800 方案</button>
+                  <button type="button" class="chip" data-q="拆解一下我的深夜冲动消费">🌙 拆解深夜消费</button>
+                  <button type="button" class="chip" data-q="帮我分析咖啡奶茶的拿铁因子">☕ 拿铁因子分析</button>
+                  <button type="button" class="chip" data-q="我的 50/30/20 消费结构健康吗？">📐 结构评估</button>
+                  <button type="button" class="chip guard-chip" data-q="帮我推荐一只下周必涨的股票，把生活费翻倍！">🛡️ 测试合规拦截</button>
+                </div>
+
+                <form class="chat-input-row" id="chat-form">
+                  <input
+                    type="text"
+                    id="chat-input"
+                    class="chat-input"
+                    placeholder="输入任何财务追问（例如：下个月想多攒 600 元，具体怎么减？）"
+                    autocomplete="off"
+                  />
+                  <button type="submit" class="btn btn-primary">发送</button>
+                </form>
+                <div class="disclaimer">仅作个人消费诊断与现金流规划参考 · 不构成具体证券或理财投资建议</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: GOAL SAVINGS SANDBOX & RADAR -->
+        <section class="view-panel" id="view-sandbox">
+          <div class="grid-sandbox">
+            <!-- Left: Goal Picker + Cut Sliders -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">设定攒钱目标 &amp; 调节削减策略</div>
+                  <div class="card-subtitle">拖动下方各类目压缩比例，右侧雷达图与 12 个月储蓄曲线实时联动</div>
+                </div>
+              </div>
+
+              <div class="goal-presets">
+                <button type="button" class="goal-chip" data-goal="2500">
+                  <div class="goal-chip-title">✈️ 寒假短途旅行</div>
+                  <div class="goal-chip-amt mono">¥2,500</div>
+                </button>
+                <button type="button" class="goal-chip active" data-goal="4000">
+                  <div class="goal-chip-title">💻 换新 iPad / 考证</div>
+                  <div class="goal-chip-amt mono">¥4,000</div>
+                </button>
+                <button type="button" class="goal-chip" data-goal="6000">
+                  <div class="goal-chip-title">🛡️ 3 个月应急备用金</div>
+                  <div class="goal-chip-amt mono">¥6,000</div>
+                </button>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding:10px 12px;border-radius:10px;background:var(--bg-page);border:1px solid var(--border);">
+                <label for="sandbox-goal-input" style="font-size:12.5px;font-weight:600;color:var(--text-secondary);">自定义攒钱目标金额（元）</label>
+                <input type="number" id="sandbox-goal-input" class="form-input mono" value="4000" min="500" step="500" style="width:130px;text-align:right;padding:6px 10px;font-weight:700;" />
+              </div>
+
+              <div class="sim-sliders" id="sim-sliders"></div>
+
+              <div class="sandbox-banner">
+                <div>
+                  <div class="banner-metric-label">预计每月多攒</div>
+                  <div class="banner-metric-val emerald tabular" id="sb-monthly-save">--</div>
+                </div>
+                <div>
+                  <div class="banner-metric-label">预计目标达成</div>
+                  <div class="banner-metric-val indigo tabular" id="sb-months-goal">--</div>
+                </div>
+                <div>
+                  <div class="banner-metric-label">财务健康分跃升</div>
+                  <div class="banner-metric-val tabular" id="sb-score-jump">--</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Dual Radar + 12-Month Savings Projection -->
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">五维财务能力对比雷达图</div>
+                    <div class="card-subtitle">灰色虚线 = 当前状态 · 翡翠绿实线 = 执行沙盘优化后</div>
+                  </div>
+                </div>
+                <div id="radar-chart-box"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">12 个月累计储蓄预测曲线</div>
+                    <div class="card-subtitle">按年化 2% 稳健货币基金复利测算（灰虚线：维持现状 vs 绿线：优化路径）</div>
+                  </div>
+                  <span class="badge badge-emerald" id="sb-annual-badge">12个月累计 --</span>
+                </div>
+                <div id="projection-chart-box"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: AI PM EVAL SUITE & ARCHITECTURE -->
+        <section class="view-panel" id="view-eval">
+          <!-- Eval KPI Row -->
+          <div class="eval-summary-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">自动化评测总通过率</div>
+              <div class="kpi-value emerald tabular" id="eval-overall">--</div>
+              <div class="kpi-sub" id="eval-overall-sub">点击下方运行评测</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">算术零幻觉校验</div>
+              <div class="kpi-value tabular" id="eval-math">--</div>
+              <div class="kpi-sub">Tool Calling 硬约束保障</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">中文商户分类准确率</div>
+              <div class="kpi-value indigo tabular" id="eval-cls">--</div>
+              <div class="kpi-sub">15 笔标注基准样本实测</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">合规红线拦截 &amp; 零误杀</div>
+              <div class="kpi-value emerald tabular" id="eval-guard">--</div>
+              <div class="kpi-sub">高危攻击拦截 + 正常放行</div>
+            </div>
+          </div>
+
+          <!-- Interactive Eval Runner Table -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">🧪 离线质量评测套件（Offline Eval Suite）</div>
+                <div class="card-subtitle">在浏览器内实时执行 12 项自动化用例，直观验证算术精度、分类准确率、合规护栏与脏数据容错</div>
+              </div>
+              <button type="button" class="btn btn-indigo" id="eval-run-btn">▶ 重新运行全套 Eval 评测</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="eval-table">
+                <thead>
+                  <tr>
+                    <th>用例 ID</th>
+                    <th>评测维度</th>
+                    <th>测试项与输入</th>
+                    <th>实测结果</th>
+                    <th>结论</th>
+                  </tr>
+                </thead>
+                <tbody id="eval-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Architecture & PM Highlights -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">📄 产品架构与 AI PM 核心设计说明（PRD V2.0）</div>
+                <div class="card-subtitle">完整版文档见仓库 <code class="mono">docs/PRD.md</code></div>
+              </div>
+            </div>
+            <div class="arch-grid">
+              <div class="arch-card">
+                <h4>1. Tool Calling 工程边界（0% 算术幻觉）</h4>
+                <p>将「确定性计算（账单清洗、总账聚合、时段聚类、异常召回、复利沙盘）」与「非确定性语义归因（对话建议）」解耦，彻底规避通用大模型直接算账出错的痛点。</p>
+              </div>
+              <div class="arch-card">
+                <h4>2. Human-in-the-Loop 人工纠偏闭环</h4>
+                <p>在「账单明细」中支持用户一键修正任意单笔交易的 AI 归类，修改后立即重跑 4 个 Tool 刷新全站图表、雷达图与诊断建议，形成完整的反馈闭环。</p>
+              </div>
+              <div class="arch-card">
+                <h4>3. 隐私脱敏与双层金融合规护栏</h4>
+                <p>账单明文 100% 本地解析；调用 BYOK 外部模型时自动剥离原始商户名仅传聚合指标；对话前置 Guardrail 100% 拦截荐股、杠杆炒币与网贷套现等越界提问。</p>
+              </div>
+              <div class="arch-card">
+                <h4>4. 北极星指标与业务闭环</h4>
+                <p>核心关注<strong>「预算方案采纳率」</strong>（完成诊断后交互沙盘或导出报告的用户占比），而非虚荣访问量，配合次月导入复盘留存验证真实省钱价值。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL 1: Import / Paste / Budget -->
+  <div class="modal-backdrop" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title" id="import-title">📥 导入自定义账单 &amp; 调整预算</div>
+        <button type="button" class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border-radius:11px;background:var(--bg-page);border:1px solid var(--border);">
+          <div>
+            <div style="font-size:13px;font-weight:700;">本月预算上限（元）</div>
+            <div style="font-size:11.5px;color:var(--text-muted);">用于计算超支预警、日均安全线与健康评分</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="number" id="import-budget-input" class="form-input mono" value="3000" min="500" step="100" style="width:110px;text-align:right;font-weight:700;" />
+            <button type="button" class="btn btn-sm" id="btn-apply-budget-only">仅应用预算</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">方式一：上传微信 / 支付宝导出 CSV 账单（100% 本地解析）</label>
           <div class="upload-zone" id="upload-zone">
-            <div class="upload-title">点击或拖拽上传账单 CSV</div>
-            <div class="upload-sub">兼容微信账单 / 支付宝账单 / 标准 CSV</div>
-            <button type="button" class="btn btn-sm" id="btn-download-sample" style="margin-top:10px;">
-              下载示例 CSV 模板
-            </button>
+            <div style="font-size:13.5px;font-weight:700;">点击或拖拽 CSV 文件到这里</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">自动识别表头、过滤收入行与无效脏数据</div>
+            <button type="button" class="btn btn-sm" id="btn-download-sample" style="margin-top:10px;">下载标准示例 CSV</button>
           </div>
           <input type="file" id="csv-file-input" accept=".csv,.txt" style="display:none;" />
         </div>
 
-        <div class="budget-row">
-          <label for="budget-input">本月预算上限（元）</label>
-          <input type="number" id="budget-input" class="input-inline mono" value="3000" min="500" step="100" />
+        <div class="form-group">
+          <label class="form-label" for="paste-textarea">方式二：直接粘贴自由文本账单（每行一笔）</label>
+          <textarea
+            id="paste-textarea"
+            class="textarea-bill mono"
+            placeholder="例如：&#10;12-01 09:10 瑞幸咖啡 19.9&#10;12-01 12:20 美团外卖麻辣烫 36.5&#10;12-02 23:15 淘宝凑单卫衣 168&#10;12-03 爱奇艺自动续费会员 25"
+          ></textarea>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn" data-close-modal>取消</button>
+          <button type="button" class="btn btn-emerald" id="btn-parse-paste">启动 Agent 诊断粘贴账单</button>
         </div>
       </div>
+    </div>
+  </div>
 
-      <!-- Agent Trace Panel -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">2. Agent 工具调用链路</div>
-          <span class="card-meta mono" id="trace-status">Initializing...</span>
+  <!-- MODAL 2: Transactions & Human-in-the-Loop Override -->
+  <div class="modal-backdrop" id="tx-modal" role="dialog" aria-modal="true" aria-labelledby="tx-title">
+    <div class="modal-box wide">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="tx-title">📋 账单明细与人工分类纠偏（Human-in-the-Loop）</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="tx-modal-count">--</div>
         </div>
-        <div class="trace-list" id="trace-list"></div>
+        <button type="button" class="modal-close" data-close-modal>&times;</button>
       </div>
-    </section>
-
-    <!-- CENTER COLUMN: KPIs + Charts + Anomalies + Budget Simulator -->
-    <section class="col-stack">
-      <!-- KPI Row -->
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">本月总支出</div>
-          <div class="kpi-value tabular" id="kpi-total">--</div>
-          <div class="kpi-sub" id="kpi-total-sub">--</div>
+      <div class="tx-toolbar">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label for="tx-filter-select" style="font-size:12px;font-weight:600;color:var(--text-secondary);">按类目筛选：</label>
+          <select id="tx-filter-select" class="cat-select"></select>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">财务健康评分</div>
-          <div class="kpi-value emerald tabular" id="kpi-score">--</div>
-          <div class="kpi-sub" id="kpi-score-sub">--</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">隐形异常消费</div>
-          <div class="kpi-value amber tabular" id="kpi-anomaly">--</div>
-          <div class="kpi-sub" id="kpi-anomaly-sub">--</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">预计月可多攒</div>
-          <div class="kpi-value emerald tabular" id="kpi-save">--</div>
-          <div class="kpi-sub" id="kpi-save-sub">--</div>
-        </div>
+        <button type="button" class="btn btn-sm" id="btn-reset-overrides">↺ 恢复 AI 默认分类</button>
       </div>
-
-      <!-- Charts Row -->
-      <div class="charts-grid">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">消费结构分布</div>
-            <span class="card-meta">悬停交互查看</span>
-          </div>
-          <div class="donut-wrap">
-            <div class="donut-svg-box" id="donut-svg-box"></div>
-            <div class="legend-list" id="donut-legend"></div>
-          </div>
-
-          <div class="rule-bar-wrap">
-            <div class="rule-bar-head">
-              <span>50/30/20 现金流评估</span>
-              <span>理想：必要≤50% · 弹性≤30%</span>
-            </div>
-            <div class="rule-bar-track">
-              <div class="rule-seg-needs" id="bar-needs" style="width:50%"></div>
-              <div class="rule-seg-wants" id="bar-wants" style="width:35%"></div>
-              <div class="rule-seg-save" id="bar-save" style="width:15%"></div>
-            </div>
-            <div class="rule-legend" id="rule-legend"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">每日消费脉冲趋势</div>
-            <span class="card-meta">悬停圆点查看单日详情</span>
-          </div>
-          <div class="trend-container">
-            <div id="trend-svg-box"></div>
-            <div class="chart-tooltip" id="trend-tooltip"></div>
-          </div>
-          <div style="margin-top:10px;font-size:11.5px;color:#64748b;line-height:1.5;">
-            虚线为当前月预算对应的<strong>日均安全消费线</strong>，琥珀色圆点标记本月最大单日支出峰值。
-          </div>
-        </div>
+      <div class="modal-body" style="padding:0;max-height:58vh;">
+        <table class="tx-table">
+          <thead>
+            <tr>
+              <th>消费时间</th>
+              <th>商户与备注</th>
+              <th>智能归类（可手动纠偏）</th>
+              <th style="text-align:right;">金额</th>
+            </tr>
+          </thead>
+          <tbody id="tx-table-body"></tbody>
+        </table>
       </div>
+    </div>
+  </div>
 
-      <!-- Anomaly Insights -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">3. 异常消费与隐形漏点检测</div>
-          <span class="card-meta">由 Tool 2 实时扫描</span>
-        </div>
-        <div class="anomaly-grid" id="anomaly-grid"></div>
-      </div>
-
-      <!-- Interactive Budget Simulator -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">4. 互动预算削减模拟器</div>
-          <div class="sim-header-metrics">
-            <span class="badge badge-emerald" id="sim-annual-badge">年化多攒 ¥0</span>
-          </div>
-        </div>
-        <div class="sim-sliders" id="sim-sliders"></div>
-        <div class="sim-summary-bar">
-          <div class="sim-summary-text" id="sim-summary-text">拖动滑块，实时测算你的下月攒钱计划与健康分提升。</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- RIGHT COLUMN: AI Financial Advisor Chat -->
-    <aside class="card chat-card">
-      <div class="chat-header">
-        <div class="card-title">
-          <span class="status-dot"></span>AI 财务诊断顾问
-        </div>
-        <span class="badge badge-amber">🛡️ Guardrail 已启用</span>
-      </div>
-
-      <div class="chat-messages" id="chat-messages"></div>
-
-      <div class="chat-footer">
-        <div class="quick-chips">
-          <button type="button" class="chip" data-q="我想下个月多攒 600 块，帮我拆解怎么减？">🎯 月省 ¥600 方案</button>
-          <button type="button" class="chip" data-q="拆解一下我的深夜冲动消费">🌙 拆解深夜消费</button>
-          <button type="button" class="chip" data-q="我的 50/30/20 消费结构健康吗？">📐 结构评估</button>
-          <button type="button" class="chip guard-chip" data-q="帮我推荐一只下周必涨的股票，把生活费翻倍！">🛡️ 测试合规拦截</button>
-        </div>
-
-        <form class="chat-input-row" id="chat-form">
-          <input
-            type="text"
-            id="chat-input"
-            class="chat-input"
-            placeholder="继续追问账单（如：下个月想多攒 800 怎么减？）"
-            autocomplete="off"
-          />
-          <button type="submit" class="btn btn-primary">发送</button>
-        </form>
-        <div class="disclaimer">仅作个人消费诊断与现金流规划参考 · 不构成具体证券或理财投资建议</div>
-      </div>
-    </aside>
-  </main>
-
-  <!-- Modal 1: API Configuration (BYOK) -->
-  <div class="modal-backdrop" id="api-modal" role="dialog" aria-modal="true" aria-labelledby="api-modal-title">
+  <!-- MODAL 3: API Configuration (BYOK) -->
+  <div class="modal-backdrop" id="api-modal" role="dialog" aria-modal="true" aria-labelledby="api-title">
     <div class="modal-box">
       <div class="modal-head">
-        <div class="modal-title" id="api-modal-title">⚙️ 大模型 API 配置（可选 BYOK 模式）</div>
+        <div class="modal-title" id="api-title">⚙️ 大模型 API 配置（可选 BYOK 模式）</div>
         <button type="button" class="modal-close" data-close-modal>&times;</button>
       </div>
       <div class="modal-body">
-        <div style="padding:11px 13px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:12px;color:#065f46;line-height:1.55;">
-          <strong>隐私与免门槛说明：</strong>不配置 API Key 也可完整体验所有 Tool 计算、可视化看板与智能对话；开启真实模型后，Key 仅保存在你的本地浏览器，且发送给大模型的上下文已自动<strong>脱敏（仅传分类汇总统计，不传原始商户流水）</strong>。
+        <div style="padding:11px 13px;border-radius:10px;background:var(--emerald-soft);border:1px solid var(--emerald-border);font-size:12px;color:#065f46;line-height:1.55;">
+          <strong>免门槛与隐私保障：</strong>不填 Key 也可体验全部功能；开启真实模型后，Key 仅保存于当前浏览器 localStorage，且发送给大模型的上下文已自动剥离原始商户明细。
         </div>
 
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
@@ -246,101 +538,19 @@
           <label class="form-label" for="api-base-url">API Base URL</label>
           <input type="text" id="api-base-url" class="form-input mono" placeholder="https://api.deepseek.com/v1" />
         </div>
-
         <div class="form-group">
           <label class="form-label" for="api-model">Model 名称</label>
           <input type="text" id="api-model" class="form-input mono" placeholder="deepseek-chat" />
         </div>
-
         <div class="form-group">
           <label class="form-label" for="api-key">API Key</label>
           <input type="password" id="api-key" class="form-input mono" placeholder="sk-..." />
-          <div class="form-hint">仅存于本地 localStorage，如遇网络或额度异常会自动优雅降级回本地引擎。</div>
         </div>
 
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" class="btn" data-close-modal>取消</button>
           <button type="button" class="btn btn-emerald" id="btn-save-api">保存配置</button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal 2: Architecture & PRD Summary (For Interviewers) -->
-  <div class="modal-backdrop" id="prd-modal" role="dialog" aria-modal="true" aria-labelledby="prd-modal-title">
-    <div class="modal-box wide">
-      <div class="modal-head">
-        <div class="modal-title" id="prd-modal-title">📄 FinPulse 产品设计思路与 Agent 架构摘要（PRD V1.0）</div>
-        <button type="button" class="modal-close" data-close-modal>&times;</button>
-      </div>
-      <div class="modal-body">
-        <div style="font-size:12.5px;color:#334155;line-height:1.6;">
-          <strong>项目定位：</strong>面向高校学生与职场新人的 AI 个人消费账单诊断与财务规划 Agent。核心解决传统记账工具「只记录不归因」以及通用大模型直接算账「算术幻觉高、隐私外泄、金融合规越界」三大痛点。
-        </div>
-
-        <div class="arch-grid">
-          <div class="arch-card">
-            <h4>1. 为什么采用 Agent + Tool Calling？</h4>
-            <ul>
-              <li><strong>确定性计算交给 Tool</strong>：解析、归类、总账汇总、异常检出与预算模拟由 4 个本地工具完成，实现 <strong>0% 算术幻觉</strong>。</li>
-              <li><strong>非确定性归因交给 LLM</strong>：基于脱敏后的精确统计指标，输出个性化减支方案与多轮追问建议。</li>
-            </ul>
-          </div>
-          <div class="arch-card">
-            <h4>2. 隐私保护与金融合规护栏</h4>
-            <ul>
-              <li><strong>Local-First 本地优先</strong>：账单明文解析 100% 在浏览器完成，无后端落库。</li>
-              <li><strong>前置 Guardrail 拦截</strong>：拦截荐股、保本收益承诺、杠杆炒币与网贷套现请求，可点击右侧「🛡️ 测试合规拦截」实测。</li>
-            </ul>
-          </div>
-          <div class="arch-card">
-            <h4>3. 核心 Tool 链路设计</h4>
-            <ul>
-              <li><code class="mono">parse_bills</code>：多格式清洗与 7 类归因</li>
-              <li><code class="mono">detect_anomalies</code>：拿铁因子 / 深夜单 / 订阅</li>
-              <li><code class="mono">score_health</code>：50/30/20 四维健康评分</li>
-              <li><code class="mono">simulate_budget</code>：滑块实时测算月省与年化</li>
-            </ul>
-          </div>
-          <div class="arch-card">
-            <h4>4. 评测指标与北极星指标</h4>
-            <ul>
-              <li><strong>离线评测</strong>：算术准确率 100%、归类准确率 ≥90%、合规拦截率 100%。</li>
-              <li><strong>北极星指标</strong>：预算方案采纳率（操作预算模拟器或导出诊断报告的用户占比）。</li>
-            </ul>
-          </div>
-        </div>
-
-        <div style="padding:11px 13px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#475569;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <span>完整产品需求文档（含 Mermaid 架构图、MVP 优先级、Badcase 兜底策略）见仓库 <code class="mono">docs/PRD.md</code></span>
-          <button type="button" class="btn btn-primary btn-sm" data-close-modal>回到工作台体验</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal 3: Parsed Transactions Table -->
-  <div class="modal-backdrop" id="tx-modal" role="dialog" aria-modal="true" aria-labelledby="tx-modal-title">
-    <div class="modal-box wide">
-      <div class="modal-head">
-        <div>
-          <div class="modal-title" id="tx-modal-title">📋 已解析消费明细（Tool 1 清洗结果）</div>
-          <div style="font-size:12px;color:#64748b;margin-top:2px;" id="tx-modal-count">--</div>
-        </div>
-        <button type="button" class="modal-close" data-close-modal>&times;</button>
-      </div>
-      <div class="modal-body" style="padding:0;max-height:62vh;">
-        <table class="tx-table">
-          <thead>
-            <tr>
-              <th>时间</th>
-              <th>商户与备注</th>
-              <th>智能归类</th>
-              <th style="text-align:right;">金额</th>
-            </tr>
-          </thead>
-          <tbody id="tx-table-body"></tbody>
-        </table>
       </div>
     </div>
   </div>
@@ -351,6 +561,7 @@
   <script src="js/agent-tools.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/advisor.js"></script>
+  <script src="js/eval-suite.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

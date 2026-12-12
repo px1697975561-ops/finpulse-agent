@@ -1,7 +1,7 @@
 /**
- * FinPulse Agent 确定性工具层（Deterministic Tool Layer）
- * 核心设计原则：所有统计、归类、异常检测、评分与预算测算全部由代码工具完成，
- * 实现 0% 算术幻觉；LLM 仅负责基于脱敏统计结果的归因分析与策略建议。
+ * FinPulse V2.0 Agent 确定性工具层（Deterministic Tool Layer）
+ * 支持：多格式账单解析、24 小时消费时段统计、异常检出、50/30/20 五维健康评分、
+ * 目标导向攒钱沙盘测算、以及 Human-in-the-Loop 人工分类纠偏重算。
  */
 
 window.FinPulseTools = (function () {
@@ -11,7 +11,7 @@ window.FinPulseTools = (function () {
     '网购服饰': { color: '#f59e0b', bucket: 'wants', cuttable: true, defaultCut: 40 },
     '房租固定': { color: '#0ea5e9', bucket: 'needs', cuttable: false, defaultCut: 0 },
     '交通出行': { color: '#8b5cf6', bucket: 'needs', cuttable: true, defaultCut: 20 },
-    '订阅会员': { color: '#ec4899', bucket: 'wants', cuttable: true, defaultCut: 35 },
+    '订阅会员': { color: '#ec4899', bucket: 'wants', cuttable: true, defaultCut: 40 },
     '学习社交': { color: '#64748b', bucket: 'wants', cuttable: true, defaultCut: 20 }
   };
 
@@ -33,12 +33,12 @@ window.FinPulseTools = (function () {
       keywords: ['地铁', '公交', '滴滴', '打车', '高德', '曹操', '高铁', '火车', '机票', '单车', '加油', '停车', '通勤']
     },
     {
-      cat: '网购服饰',
-      keywords: ['淘宝', '天猫', '京东', '拼多多', '抖音商城', '得物', '优衣库', '卫衣', '棉服', '鞋', '键盘', '护肤', '盲盒', '泡泡玛特', '手机壳', '围巾', '香薰', '收纳', '服饰', '数码']
-    },
-    {
       cat: '学习社交',
       keywords: ['教材', '图书', '打印', '网课', '知网', '考试', '报名', '电影', '聚餐', '聚会', '海底捞', '烤肉', '火锅', '居酒屋', '礼物']
+    },
+    {
+      cat: '网购服饰',
+      keywords: ['淘宝', '天猫', '京东', '拼多多', '抖音商城', '得物', '优衣库', '卫衣', '棉服', '鞋', '键盘', '护肤', '盲盒', '泡泡玛特', '手机壳', '围巾', '香薰', '收纳', '服饰', '数码']
     },
     {
       cat: '餐饮外卖',
@@ -77,21 +77,15 @@ window.FinPulseTools = (function () {
 
   function normalizeDate(str) {
     const mFull = str.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-    if (mFull) {
-      return `${mFull[1]}-${mFull[2].padStart(2, '0')}-${mFull[3].padStart(2, '0')}`;
-    }
+    if (mFull) return `${mFull[1]}-${mFull[2].padStart(2, '0')}-${mFull[3].padStart(2, '0')}`;
     const mShort = str.match(/(\d{1,2})[-/月](\d{1,2})/);
-    if (mShort) {
-      return `2026-${mShort[1].padStart(2, '0')}-${mShort[2].padStart(2, '0')}`;
-    }
+    if (mShort) return `2026-${mShort[1].padStart(2, '0')}-${mShort[2].padStart(2, '0')}`;
     return null;
   }
 
   function normalizeTime(str) {
     const m = str.match(/(\d{1,2}):(\d{2})/);
-    if (m) {
-      return `${m[1].padStart(2, '0')}:${m[2]}`;
-    }
+    if (m) return `${m[1].padStart(2, '0')}:${m[2]}`;
     return '12:00';
   }
 
@@ -103,10 +97,87 @@ window.FinPulseTools = (function () {
   }
 
   /**
-   * Tool 1: parse_bills
-   * 兼容标准 CSV（含微信/支付宝导出格式）及自由文本账单
+   * 从已清洗的交易数组聚合统计（供 parseBills 与人工纠偏 Human-in-the-Loop 复用）
    */
-  function parseBills(rawText) {
+  function aggregateTransactions(transactions, skippedRows, elapsedMs, overrideCount = 0) {
+    const categoryTotals = {};
+    Object.keys(CATEGORY_META).forEach(k => { categoryTotals[k] = 0; });
+
+    let totalExpense = 0;
+    const dailyMap = {};
+    const hourlyBuckets = Array.from({ length: 24 }, (_, hour) => ({
+      hour,
+      total: 0,
+      count: 0,
+      isLateNight: hour >= 22 || hour < 4
+    }));
+
+    for (const tx of transactions) {
+      totalExpense += tx.amount;
+      categoryTotals[tx.category] = Math.round(((categoryTotals[tx.category] || 0) + tx.amount) * 100) / 100;
+
+      if (!dailyMap[tx.date]) {
+        dailyMap[tx.date] = { date: tx.date, total: 0, count: 0, topTx: tx };
+      }
+      dailyMap[tx.date].total = Math.round((dailyMap[tx.date].total + tx.amount) * 100) / 100;
+      dailyMap[tx.date].count += 1;
+      if (tx.amount > dailyMap[tx.date].topTx.amount) {
+        dailyMap[tx.date].topTx = tx;
+      }
+
+      const h = Math.max(0, Math.min(23, tx.hour));
+      hourlyBuckets[h].total = Math.round((hourlyBuckets[h].total + tx.amount) * 100) / 100;
+      hourlyBuckets[h].count += 1;
+    }
+
+    totalExpense = Math.round(totalExpense * 100) / 100;
+    const dailySeries = Object.values(dailyMap).sort((a, b) => a.date.localeCompare(b.date));
+    const activeDays = Math.max(dailySeries.length, 1);
+
+    const categoryList = Object.entries(categoryTotals)
+      .filter(([, amt]) => amt > 0)
+      .map(([name, amount]) => ({
+        name,
+        amount,
+        ratio: totalExpense > 0 ? Math.round((amount / totalExpense) * 1000) / 10 : 0,
+        color: CATEGORY_META[name].color,
+        bucket: CATEGORY_META[name].bucket,
+        cuttable: CATEGORY_META[name].cuttable
+      }))
+      .sort((a, b) => b.amount - a.amount);
+
+    const hitlNote = overrideCount > 0 ? `（含 ${overrideCount} 笔人工纠偏）` : '';
+
+    return {
+      tool: 'parse_bills',
+      elapsedMs,
+      transactions,
+      totalExpense,
+      txCount: transactions.length,
+      skippedRows,
+      overrideCount,
+      activeDays,
+      dailyAverage: Math.round((totalExpense / activeDays) * 100) / 100,
+      categoryTotals,
+      categoryList,
+      dailySeries,
+      hourlyBuckets,
+      traceSummary: `解析 ${transactions.length} 笔有效支出（跳过 ${skippedRows} 条无效/非支出行）${hitlNote}，总支出 ¥${totalExpense.toLocaleString()}，归类 ${categoryList.length} 个类目`,
+      traceJson: {
+        txCount: transactions.length,
+        skippedRows,
+        humanOverrides: overrideCount,
+        totalExpense,
+        dailyAverage: Math.round((totalExpense / activeDays) * 100) / 100,
+        topCategories: categoryList.slice(0, 4).map(c => ({ name: c.name, amount: c.amount, ratio: `${c.ratio}%` }))
+      }
+    };
+  }
+
+  /**
+   * Tool 1: parse_bills
+   */
+  function parseBills(rawText, categoryOverrides = {}) {
     const t0 = performance.now();
     const lines = String(rawText || '')
       .split(/\r?\n/)
@@ -118,7 +189,6 @@ window.FinPulseTools = (function () {
     let headerIdx = -1;
     let colMap = null;
 
-    // 尝试探测 CSV 表头（兼容 FinPulse 标准、微信账单、支付宝账单）
     for (let i = 0; i < Math.min(lines.length, 25); i++) {
       const cols = parseCsvLine(lines[i]);
       if (cols.length >= 3) {
@@ -139,6 +209,7 @@ window.FinPulseTools = (function () {
     }
 
     const startIdx = headerIdx >= 0 ? headerIdx + 1 : 0;
+    let overrideCount = 0;
 
     for (let i = startIdx; i < lines.length; i++) {
       const line = lines[i];
@@ -165,10 +236,9 @@ window.FinPulseTools = (function () {
         note = colMap.note >= 0 ? (cols[colMap.note] || '') : '';
         amount = colMap.amount >= 0 ? extractAmount(cols[colMap.amount]) : NaN;
       } else {
-        // 自由文本解析，例如: "11-05 23:10 美团外卖烧烤 58.5" 或 "瑞幸咖啡 19.9"
         date = normalizeDate(line);
         time = normalizeTime(line);
-        const numMatches = line.match(/(?:¥|￥)?\s*(\d+(?:\.\d{1,2})?)\s*元?(?:\s|$)/g);
+        const numMatches = line.match(/(?:¥|￥)?\s*(-?\d+(?:\.\d{1,2})?)\s*元?(?:\s|$)/g);
         if (numMatches && numMatches.length > 0) {
           amount = extractAmount(numMatches[numMatches.length - 1]);
         }
@@ -176,7 +246,7 @@ window.FinPulseTools = (function () {
           .replace(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g, '')
           .replace(/\d{1,2}[-/月]\d{1,2}日?/g, '')
           .replace(/\d{1,2}:\d{2}(?::\d{2})?/g, '')
-          .replace(/(?:¥|￥)?\s*\d+(?:\.\d{1,2})?\s*元?(?:\s|$)/g, ' ')
+          .replace(/(?:¥|￥)?\s*-?\d+(?:\.\d{1,2})?\s*元?(?:\s|$)/g, ' ')
           .replace(/[,，|]/g, ' ')
           .trim();
       }
@@ -187,117 +257,58 @@ window.FinPulseTools = (function () {
       }
 
       if (!date) {
-        const day = String(((transactions.length) % 28) + 1).padStart(2, '0');
+        const day = String((transactions.length % 28) + 1).padStart(2, '0');
         date = `2026-11-${day}`;
       }
 
+      const id = `TX-${String(transactions.length + 1).padStart(3, '0')}`;
       const fullLabel = `${merchant} ${note}`.trim() || '未命名消费';
-      const category = classifyMerchant(fullLabel);
+      const autoCategory = classifyMerchant(fullLabel);
+      const overridden = Boolean(categoryOverrides[id] && CATEGORY_META[categoryOverrides[id]]);
+      if (overridden) overrideCount++;
+
       const hour = parseInt(time.split(':')[0], 10);
 
       transactions.push({
-        id: `TX-${String(transactions.length + 1).padStart(3, '0')}`,
+        id,
         date,
         time,
         hour: Number.isFinite(hour) ? hour : 12,
         merchant: merchant || fullLabel,
         note,
-        category,
+        category: overridden ? categoryOverrides[id] : autoCategory,
+        autoCategory,
+        overridden,
         amount: Math.round(amount * 100) / 100
       });
     }
 
-    const categoryTotals = {};
-    Object.keys(CATEGORY_META).forEach(k => { categoryTotals[k] = 0; });
-
-    let totalExpense = 0;
-    const dailyMap = {};
-
-    for (const tx of transactions) {
-      totalExpense += tx.amount;
-      categoryTotals[tx.category] = Math.round(((categoryTotals[tx.category] || 0) + tx.amount) * 100) / 100;
-      if (!dailyMap[tx.date]) {
-        dailyMap[tx.date] = { date: tx.date, total: 0, count: 0, topTx: tx };
-      }
-      dailyMap[tx.date].total = Math.round((dailyMap[tx.date].total + tx.amount) * 100) / 100;
-      dailyMap[tx.date].count += 1;
-      if (tx.amount > dailyMap[tx.date].topTx.amount) {
-        dailyMap[tx.date].topTx = tx;
-      }
-    }
-
-    totalExpense = Math.round(totalExpense * 100) / 100;
-    const dailySeries = Object.values(dailyMap).sort((a, b) => a.date.localeCompare(b.date));
-    const activeDays = Math.max(dailySeries.length, 1);
-
-    const categoryList = Object.entries(categoryTotals)
-      .filter(([, amt]) => amt > 0)
-      .map(([name, amount]) => ({
-        name,
-        amount,
-        ratio: totalExpense > 0 ? Math.round((amount / totalExpense) * 1000) / 10 : 0,
-        color: CATEGORY_META[name].color,
-        bucket: CATEGORY_META[name].bucket,
-        cuttable: CATEGORY_META[name].cuttable
-      }))
-      .sort((a, b) => b.amount - a.amount);
-
-    const elapsedMs = Math.max(8, Math.round(performance.now() - t0 + 12));
-
-    return {
-      tool: 'parse_bills',
-      elapsedMs,
-      transactions,
-      totalExpense,
-      txCount: transactions.length,
-      skippedRows,
-      activeDays,
-      dailyAverage: Math.round((totalExpense / activeDays) * 100) / 100,
-      categoryTotals,
-      categoryList,
-      dailySeries,
-      traceSummary: `解析 ${transactions.length} 笔有效支出（跳过 ${skippedRows} 条非支出/无效行），总支出 ¥${totalExpense.toLocaleString()}，归类 ${categoryList.length} 个类目`,
-      traceJson: {
-        txCount: transactions.length,
-        skippedRows,
-        totalExpense,
-        dailyAverage: Math.round((totalExpense / activeDays) * 100) / 100,
-        topCategories: categoryList.slice(0, 4).map(c => ({ name: c.name, amount: c.amount, ratio: `${c.ratio}%` }))
-      }
-    };
+    const elapsedMs = Math.max(8, Math.round(performance.now() - t0 + 11));
+    return aggregateTransactions(transactions, skippedRows, elapsedMs, overrideCount);
   }
 
   /**
    * Tool 2: detect_anomalies
-   * 检测拿铁因子、深夜冲动消费、隐形订阅续费与单日脉冲峰值
    */
   function detectAnomalies(parsed) {
     const t0 = performance.now();
     const txs = parsed.transactions;
 
-    // 1. 拿铁因子：饮品零食类小额消费（<= ¥40）
     const latteTxs = txs.filter(t => t.category === '饮品零食' && t.amount <= 45);
     const latteTotal = Math.round(latteTxs.reduce((s, t) => s + t.amount, 0) * 100) / 100;
 
-    // 统计拿铁因子高频商户
     const latteMerchants = {};
-    latteTxs.forEach(t => {
-      latteMerchants[t.merchant] = (latteMerchants[t.merchant] || 0) + 1;
-    });
+    latteTxs.forEach(t => { latteMerchants[t.merchant] = (latteMerchants[t.merchant] || 0) + 1; });
     const topLatteMerchant = Object.entries(latteMerchants).sort((a, b) => b[1] - a[1])[0] || ['饮品零食', 0];
 
-    // 2. 深夜冲动消费：22:00 - 04:00 的非固定支出
     const lateNightTxs = txs.filter(t => (t.hour >= 22 || t.hour < 4) && t.category !== '房租固定');
     const lateNightTotal = Math.round(lateNightTxs.reduce((s, t) => s + t.amount, 0) * 100) / 100;
 
-    // 3. 隐形订阅续费
     const subTxs = txs.filter(t => t.category === '订阅会员');
     const subTotal = Math.round(subTxs.reduce((s, t) => s + t.amount, 0) * 100) / 100;
 
-    // 4. 单日消费峰值
     const peakDay = parsed.dailySeries.reduce((best, cur) => (cur.total > (best?.total || 0) ? cur : best), null);
 
-    // 异常去重总额（按交易 ID 去重避免重复计算）
     const anomalyIds = new Set([
       ...latteTxs.map(t => t.id),
       ...lateNightTxs.map(t => t.id),
@@ -311,7 +322,7 @@ window.FinPulseTools = (function () {
       ? Math.round((uniqueAnomalyTotal / parsed.totalExpense) * 1000) / 10
       : 0;
 
-    const elapsedMs = Math.max(10, Math.round(performance.now() - t0 + 18));
+    const elapsedMs = Math.max(9, Math.round(performance.now() - t0 + 15));
 
     return {
       tool: 'detect_anomalies',
@@ -349,8 +360,7 @@ window.FinPulseTools = (function () {
   }
 
   /**
-   * Tool 3: score_health
-   * 基于 50/30/20 法则 + 预算控制 + 冲动消费比例计算 0-100 财务健康分
+   * Tool 3: score_health（含五维雷达评分）
    */
   function scoreHealth(parsed, anomalies, monthlyBudget) {
     const t0 = performance.now();
@@ -373,40 +383,48 @@ window.FinPulseTools = (function () {
     const wantsRatio = Math.round((wantsAmount / base) * 1000) / 10;
     const savingsRatio = Math.max(0, Math.round((savingsBuffer / base) * 1000) / 10);
 
-    // 评分模型（满分 100）
-    // 1. 预算控制 (35分)
+    // 5 维度标准化评分 (0-100)，供雷达图与综合健康分共用
     const budgetUsage = total / budget;
-    let budgetScore = 35;
-    if (budgetUsage > 1) {
-      budgetScore = Math.max(8, Math.round(35 - (budgetUsage - 1) * 90));
-    } else if (budgetUsage > 0.85) {
-      budgetScore = Math.round(35 - (budgetUsage - 0.85) * 40);
-    }
+    const dimBudget = Math.max(20, Math.min(98, Math.round(budgetUsage <= 0.85 ? 95 : 95 - (budgetUsage - 0.85) * 185)));
 
-    // 2. 弹性消费克制 (25分，理想 <= 30%)
     const wantsPct = total > 0 ? wantsAmount / total : 0;
-    const wantsScore = Math.max(6, Math.min(25, Math.round(25 - Math.max(0, wantsPct - 0.30) * 55)));
+    const dimStructure = Math.max(22, Math.min(96, Math.round(94 - Math.max(0, wantsPct - 0.30) * 170)));
 
-    // 3. 异常消费控制 (25分，理想 <= 12%)
-    const anomPct = total > 0 ? anomalies.uniqueAnomalyTotal / total : 0;
-    const anomalyScore = Math.max(5, Math.min(25, Math.round(25 - Math.max(0, anomPct - 0.10) * 65)));
+    const latePct = total > 0 ? anomalies.lateNight.total / total : 0;
+    const dimImpulse = Math.max(20, Math.min(98, Math.round(96 - latePct * 240)));
 
-    // 4. 储蓄安全垫 (15分，理想 >= 20%)
+    const lattePct = total > 0 ? anomalies.latteFactor.total / total : 0;
+    const dimLatte = Math.max(22, Math.min(98, Math.round(95 - lattePct * 280)));
+
     const savePct = Math.max(0, (budget - total) / budget);
-    const saveScore = Math.min(15, Math.round((savePct / 0.20) * 15));
+    const dimSavings = Math.max(15, Math.min(98, Math.round(20 + (savePct / 0.25) * 78)));
 
-    const overallScore = Math.max(32, Math.min(98, budgetScore + wantsScore + anomalyScore + saveScore));
+    const overallScore = Math.max(
+      32,
+      Math.min(
+        98,
+        Math.round(dimBudget * 0.28 + dimStructure * 0.22 + dimImpulse * 0.18 + dimLatte * 0.14 + dimSavings * 0.18)
+      )
+    );
 
     let grade = 'B';
     let shortStatus = '结构尚可';
     let statusText = '结构尚可，存在可优化漏点';
     if (overallScore >= 85) { grade = 'A'; shortStatus = '结构健康'; statusText = '财务结构健康，储蓄自律度高'; }
     else if (overallScore >= 75) { grade = 'B+'; shortStatus = '整体稳健'; statusText = '整体稳健，压缩小额消费即可跃升 A 级'; }
-    else if (overallScore >= 65) { grade = 'B-'; shortStatus = '弹性消费偏高'; statusText = '弹性与隐形消费偏高，建议设置上限'; }
+    else if (overallScore >= 65) { grade = 'B-'; shortStatus = '弹性偏高'; statusText = '弹性与隐形消费偏高，建议设置上限'; }
     else if (overallScore >= 52) { grade = 'C'; shortStatus = '预算承压'; statusText = '预算承压明显，急需削减冲动消费'; }
-    else { grade = 'D'; shortStatus = '超支预警'; statusText = '严重超支预警，建议立即执行预算冻结'; }
+    else { grade = 'D'; shortStatus = '超支预警'; statusText = '超支与冲动消费明显，建议执行预算优化'; }
 
-    const elapsedMs = Math.max(6, Math.round(performance.now() - t0 + 10));
+    const radarCurrent = [
+      { label: '预算控制力', value: dimBudget },
+      { label: '消费结构比', value: dimStructure },
+      { label: '冲动克制力', value: dimImpulse },
+      { label: '拿铁管控', value: dimLatte },
+      { label: '储蓄安全垫', value: dimSavings }
+    ];
+
+    const elapsedMs = Math.max(6, Math.round(performance.now() - t0 + 9));
 
     return {
       tool: 'score_health',
@@ -421,38 +439,30 @@ window.FinPulseTools = (function () {
       needsAmount,
       wantsAmount,
       savingsBuffer,
-      ratios: {
-        needs: needsRatio,
-        wants: wantsRatio,
-        savings: savingsRatio
-      },
+      ratios: { needs: needsRatio, wants: wantsRatio, savings: savingsRatio },
       subScores: {
-        budgetScore,
-        wantsScore,
-        anomalyScore,
-        saveScore
+        budgetScore: Math.round(dimBudget * 0.35),
+        wantsScore: Math.round(dimStructure * 0.25),
+        anomalyScore: Math.round(((dimImpulse + dimLatte) / 2) * 0.25),
+        saveScore: Math.round(dimSavings * 0.15)
       },
-      traceSummary: `50/30/20 评估得分 ${overallScore}/100（评级 ${grade}），必要支出 ${needsRatio}% / 弹性消费 ${wantsRatio}%`,
+      radarCurrent,
+      traceSummary: `五维评估得分 ${overallScore}/100（评级 ${grade}），必要支出 ${needsRatio}% / 弹性消费 ${wantsRatio}%`,
       traceJson: {
         overallScore,
         grade,
         monthlyBudget: budget,
         budgetDelta: Math.round((total - budget) * 100) / 100,
-        rule503020: {
-          needsPct: `${needsRatio}%`,
-          wantsPct: `${wantsRatio}%`,
-          savingsPct: `${savingsRatio}%`
-        },
-        breakdown: { budgetScore, wantsScore, anomalyScore, saveScore }
+        rule503020: { needsPct: `${needsRatio}%`, wantsPct: `${wantsRatio}%`, savingsPct: `${savingsRatio}%` },
+        radarDimensions: radarCurrent
       }
     };
   }
 
   /**
-   * Tool 4: simulate_budget
-   * 动态计算拖动预算削减滑块后的月省、年省与新健康分
+   * Tool 4: simulate_budget（升级版：含优化后雷达分与 12 个月储蓄增长曲线）
    */
-  function simulateBudget(parsed, anomalies, health, cutRatios) {
+  function simulateBudget(parsed, anomalies, health, cutRatios, goalAmount = 4000) {
     const t0 = performance.now();
     const sliderConfigs = [
       { key: '饮品零食', label: '饮品奶茶与零食（拿铁因子）' },
@@ -481,9 +491,60 @@ window.FinPulseTools = (function () {
     });
 
     const projectedSpend = Math.max(0, Math.round((parsed.totalExpense - monthlySavings) * 100) / 100);
+    const baselineMonthlyNet = Math.max(0, Math.round(health.monthlyBudget - parsed.totalExpense));
+    const optimizedMonthlyNet = Math.max(0, Math.round(health.monthlyBudget - projectedSpend));
+    const effectiveMonthlyGain = Math.max(optimizedMonthlyNet, monthlySavings);
     const annualizedSavings = monthlySavings * 12;
-    const scoreBoost = Math.min(26, Math.round((monthlySavings / Math.max(health.monthlyBudget, 1)) * 65));
-    const projectedScore = Math.min(98, health.overallScore + scoreBoost);
+
+    // 12 个月储蓄预测路径（含 2% 年化货币基金稳健复利）
+    const monthlyRate = 0.02 / 12;
+    const projection12m = [];
+    let baseAcc = 0;
+    let optAcc = 0;
+    let monthsToGoal = null;
+    const safeGoal = Math.max(500, Number(goalAmount) || 4000);
+
+    for (let m = 1; m <= 12; m++) {
+      baseAcc = (baseAcc + baselineMonthlyNet) * (1 + monthlyRate);
+      optAcc = (optAcc + effectiveMonthlyGain) * (1 + monthlyRate);
+      const optRounded = Math.round(optAcc);
+      if (monthsToGoal === null && optRounded >= safeGoal) {
+        monthsToGoal = m;
+      }
+      projection12m.push({
+        month: m,
+        baseline: Math.round(baseAcc),
+        optimized: optRounded
+      });
+    }
+
+    // 优化后五维雷达分
+    const cutCoffee = (cutRatios && cutRatios['饮品零食']) || 0;
+    const cutShop = (cutRatios && cutRatios['网购服饰']) || 0;
+    const boostRatio = monthlySavings / Math.max(health.monthlyBudget, 1);
+
+    const radarProjected = [
+      { label: '预算控制力', value: Math.min(98, Math.round(health.radarCurrent[0].value + boostRatio * 145)) },
+      { label: '消费结构比', value: Math.min(97, Math.round(health.radarCurrent[1].value + (cutCoffee + cutShop) * 0.22)) },
+      { label: '冲动克制力', value: Math.min(98, Math.round(health.radarCurrent[2].value + cutShop * 0.45)) },
+      { label: '拿铁管控', value: Math.min(98, Math.round(health.radarCurrent[3].value + cutCoffee * 0.58)) },
+      { label: '储蓄安全垫', value: Math.min(98, Math.round(health.radarCurrent[4].value + boostRatio * 185)) }
+    ];
+
+    const projectedScore = Math.min(
+      98,
+      Math.max(
+        health.overallScore,
+        Math.round(
+          radarProjected[0].value * 0.28 +
+          radarProjected[1].value * 0.22 +
+          radarProjected[2].value * 0.18 +
+          radarProjected[3].value * 0.14 +
+          radarProjected[4].value * 0.18
+        )
+      )
+    );
+    const scoreBoost = Math.max(0, projectedScore - health.overallScore);
 
     const elapsedMs = Math.max(5, Math.round(performance.now() - t0 + 8));
 
@@ -496,12 +557,19 @@ window.FinPulseTools = (function () {
       projectedSpend,
       projectedScore,
       scoreBoost,
-      traceSummary: `生成可执行减支方案：预计月省 ¥${monthlySavings}（年化 ¥${annualizedSavings.toLocaleString()}），健康分升至 ${projectedScore}`,
+      goalAmount: safeGoal,
+      monthsToGoal,
+      effectiveMonthlyGain,
+      projection12m,
+      radarProjected,
+      traceSummary: `沙盘测算：月省 ¥${monthlySavings}（年化 ¥${annualizedSavings.toLocaleString()}），健康分 ${health.overallScore}→${projectedScore}`,
       traceJson: {
         monthlySavings,
         annualizedSavings,
         projectedSpend,
         projectedHealthScore: projectedScore,
+        goalAmount: safeGoal,
+        monthsToGoal: monthsToGoal ? `${monthsToGoal} 个月` : '>12 个月',
         actions: items.filter(i => i.savedAmount > 0).map(i => ({
           category: i.category,
           cut: `-${i.cutPercent}%`,
@@ -513,6 +581,7 @@ window.FinPulseTools = (function () {
 
   return {
     CATEGORY_META,
+    classifyMerchant,
     parseBills,
     detectAnomalies,
     scoreHealth,
