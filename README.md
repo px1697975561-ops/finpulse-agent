@@ -1,6 +1,9 @@
 # FinPulse（账单脉搏）V2.0 — AI 个人消费账单诊断与财务规划 Agent
 
-> 面向高校学生与职场新人的 **AI 个人消费账单诊断与财务规划 Agent**。采用现代 SaaS 四视图工作台与 **「确定性 Tool Calling + Human-in-the-Loop 人工纠偏 + 大模型语义归因 + 金融合规护栏 + 自动化 Eval 评测台」** 架构，纯前端本地优先运行，零配置开箱即用。
+> **在线体验（零配置免 Key 即开即用）**：[https://px1697975561-ops.github.io/finpulse-agent/](https://px1697975561-ops.github.io/finpulse-agent/)
+> **完整产品需求文档（PRD）**：[docs/PRD.md](https://github.com/px1697975561-ops/finpulse-agent/blob/main/docs/PRD.md)
+
+面向高校学生与职场新人的 **AI 个人消费账单诊断与财务规划 Agent**。采用现代 SaaS 四视图工作台与 **「确定性 Tool Calling + Human-in-the-Loop 人工纠偏 + 大模型语义归因 + 金融合规护栏 + 自动化 Eval 评测台」** 架构，纯前端本地优先运行，零配置开箱即用。
 
 ---
 
