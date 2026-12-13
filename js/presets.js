@@ -7,8 +7,9 @@ window.FINPULSE_PRESETS = {
   grad_student: {
     id: 'grad_student',
     name: '研一生活费诊断',
-    persona: '高校研究生 · 月预算 ¥3,000',
+    persona: '高校研究生 · 月可支配 ¥3,200 / 预算 ¥3,000',
     tag: '高频外卖 · 咖啡奶茶 · 凑单',
+    monthlyIncome: 3200,
     monthlyBudget: 3000,
     goalDesc: '在不显著降低生活质量的前提下，下月多攒 ¥500 备用金',
     rawCsv: `日期,时间,商户,备注,金额
@@ -98,10 +99,11 @@ window.FINPULSE_PRESETS = {
   intern_newbie: {
     id: 'intern_newbie',
     name: '实习打工人账单',
-    persona: '互联网实习生 · 月预算 ¥5,500',
+    persona: '互联网实习生 · 月收入 ¥5,500 / 预算 ¥5,500',
     tag: '房租高占比 · 深夜打车/消费',
+    monthlyIncome: 5500,
     monthlyBudget: 5500,
-    goalDesc: '理清必要与弹性支出比例，每月稳定存下 ¥1,200 应急金',
+    goalDesc: '理清必要与弹性支出比例，压缩赤字并建立应急储蓄',
     rawCsv: `日期,时间,商户,备注,金额
 2026-11-01,09:00,自如房租,月度房租与服务费,2350.0
 2026-11-01,10:00,宽带与水电物业,月度固定分摊,210.0
@@ -163,8 +165,9 @@ window.FINPULSE_PRESETS = {
   saving_sprint: {
     id: 'saving_sprint',
     name: '冲刺攒钱计划',
-    persona: '备考/考证攒钱党 · 月预算 ¥3,500',
+    persona: '备考/考证攒钱党 · 月可支配 ¥4,500 / 预算 ¥3,500',
     tag: '目标 3 个月攒 ¥4,000',
+    monthlyIncome: 4500,
     monthlyBudget: 3500,
     goalDesc: '3 个月内攒够 ¥4,000（用于寒假旅行或换新设备），需要严控非必要支出',
     rawCsv: `日期,时间,商户,备注,金额

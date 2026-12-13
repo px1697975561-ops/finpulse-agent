@@ -300,9 +300,10 @@ window.FinPulseCharts = (function () {
     const maxR = 80;
     const n = radarCurrent.length;
 
-    function polar(idx, val) {
+    function polar(idx, val, clamp = true) {
       const angle = (Math.PI * 2 * idx) / n - Math.PI / 2;
-      const r = (Math.max(0, Math.min(100, val)) / 100) * maxR;
+      const effVal = clamp ? Math.max(0, Math.min(100, val)) : val;
+      const r = (effVal / 100) * maxR;
       return {
         x: cx + r * Math.cos(angle),
         y: cy + r * Math.sin(angle)
@@ -326,7 +327,7 @@ window.FinPulseCharts = (function () {
 
     const axes = radarCurrent.map((item, i) => {
       const outer = polar(i, 100);
-      const lblPt = polar(i, i === 0 ? 132 : 128);
+      const lblPt = polar(i, i === 0 ? 128 : 136, false);
       const cur = item.value;
       const proj = radarProjected[i].value;
       return `

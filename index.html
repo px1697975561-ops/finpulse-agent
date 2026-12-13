@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FinPulse（账单脉搏）V2.0 — AI 个人消费账单诊断与财务规划 Agent</title>
-  <meta name="description" content="FinPulse V2.0：支持 Tool Calling 零算术幻觉、24h 消费热力图、五维财务雷达沙盘、Human-in-the-Loop 人工纠偏与离线 Eval 评测台的 AI 财务规划 Agent。" />
+  <title>FinPulse（账单脉搏）— 个人消费账单诊断与攒钱规划助手</title>
+  <meta name="description" content="FinPulse（账单脉搏）：基于确定性本地计算与大语言模型的个人消费账单诊断与攒钱规划工具。" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -16,28 +16,28 @@
           <div class="brand-mark">FP</div>
           <div>
             <div class="brand-title">FinPulse · 账单脉搏</div>
-            <div class="brand-ver">AI Financial Agent · V2.0</div>
+            <div class="brand-ver">个人消费诊断与规划 · V2.1</div>
           </div>
         </div>
 
         <nav aria-label="主导航">
-          <div class="nav-section-label">工作台视图</div>
+          <div class="nav-section-label">功能视图</div>
           <div class="nav-list">
             <button type="button" class="nav-item active" data-view="overview">
-              <span class="nav-item-left"><span>📊</span><span>财务诊断总览</span></span>
+              <span class="nav-item-left"><span>我的消费</span></span>
               <span class="nav-pill">总览</span>
             </button>
             <button type="button" class="nav-item" data-view="agent">
-              <span class="nav-item-left"><span>🤖</span><span>Agent 决策台</span></span>
-              <span class="nav-pill" id="nav-pill-hitl">4 Tools</span>
+              <span class="nav-item-left"><span>AI 财务助手</span></span>
+              <span class="nav-pill" id="nav-pill-hitl">对话</span>
             </button>
             <button type="button" class="nav-item" data-view="sandbox">
-              <span class="nav-item-left"><span>🎯</span><span>目标攒钱沙盘</span></span>
-              <span class="nav-pill" id="nav-pill-save">+¥0</span>
+              <span class="nav-item-left"><span>攒钱计划</span></span>
+              <span class="nav-pill" id="nav-pill-save">净存 ¥0</span>
             </button>
             <button type="button" class="nav-item" data-view="eval">
-              <span class="nav-item-left"><span>🧪</span><span>Eval 评测与架构</span></span>
-              <span class="nav-pill">PM</span>
+              <span class="nav-item-left"><span>产品说明与评测</span></span>
+              <span class="nav-pill">文档</span>
             </button>
           </div>
         </nav>
@@ -45,63 +45,61 @@
         <!-- Active Bill Mini Summary -->
         <div class="sidebar-summary">
           <div class="sidebar-summary-head">
-            <span>当前诊断账单</span>
+            <span>当前账单</span>
             <span class="badge badge-emerald" id="side-tx-badge" style="padding:1px 7px;">-- 笔</span>
           </div>
           <div class="sidebar-summary-name" id="side-bill-name">加载中...</div>
           <div class="sidebar-summary-stats">
             <div>
-              <div class="mini-stat-label">本月支出</div>
+              <div class="mini-stat-label">本期支出</div>
               <div class="mini-stat-val tabular" id="side-total">--</div>
             </div>
             <div>
-              <div class="mini-stat-label">健康分</div>
+              <div class="mini-stat-label">健康评分</div>
               <div class="mini-stat-val tabular" style="color:var(--emerald-dark);" id="side-score">--</div>
             </div>
           </div>
           <button type="button" class="btn btn-sm" id="btn-open-tx" style="width:100%;margin-top:4px;">
-            📋 查看明细 &amp; 人工纠偏
+            查看明细与修改分类
           </button>
         </div>
       </div>
 
       <div class="sidebar-bottom">
         <span id="sidebar-mode-badge" class="badge badge-emerald" style="justify-content:center;">
-          <span class="status-dot"></span>本地零门槛引擎
+          <span class="status-dot"></span>本地规则演示
         </span>
         <button type="button" class="btn btn-sm" id="btn-open-api" style="width:100%;">
-          ⚙️ 配置真实大模型 API
+          配置大模型 API
         </button>
       </div>
     </aside>
 
     <!-- MAIN CONTENT AREA -->
     <div class="main-area">
-      <!-- Top Context Bar -->
       <header class="topbar">
         <div class="topbar-left">
-          <h1 class="page-title" id="page-title">财务诊断总览</h1>
-          <div class="scenario-strip" role="group" aria-label="快捷场景切换">
-            <button type="button" class="scenario-btn active" data-preset="grad_student">🎓 研一生活费</button>
-            <button type="button" class="scenario-btn" data-preset="intern_newbie">💼 实习打工人</button>
-            <button type="button" class="scenario-btn" data-preset="saving_sprint">🚀 冲刺攒钱党</button>
+          <h1 class="page-title" id="page-title">我的消费</h1>
+          <div class="scenario-strip" role="group" aria-label="示例账单切换">
+            <button type="button" class="scenario-btn active" data-preset="grad_student">研一生活费</button>
+            <button type="button" class="scenario-btn" data-preset="intern_newbie">实习打工人</button>
+            <button type="button" class="scenario-btn" data-preset="saving_sprint">冲刺攒钱党</button>
           </div>
         </div>
         <div class="topbar-right">
-          <button type="button" class="btn" id="btn-open-import">📥 导入 / 粘贴账单</button>
-          <button type="button" class="btn btn-primary" id="btn-export-report">⬇️ 导出诊断报告</button>
+          <button type="button" class="btn" id="btn-open-import">导入账单 / 调整收入预算</button>
+          <button type="button" class="btn btn-primary" id="btn-export-report">导出诊断报告</button>
         </div>
       </header>
 
       <main class="content-wrap">
-        <!-- VIEW 1: OVERVIEW DASHBOARD -->
+        <!-- VIEW 1: 我的消费 -->
         <section class="view-panel active" id="view-overview">
-          <!-- 4 KPI Cards -->
           <div class="kpi-grid">
             <div class="kpi-card">
               <div class="kpi-top">
-                <span class="kpi-label">本月总支出</span>
-                <span class="badge badge-slate">Tool 1 核验</span>
+                <span class="kpi-label">本期总支出</span>
+                <span class="badge badge-slate">本地汇总</span>
               </div>
               <div class="kpi-value tabular" id="kpi-total">--</div>
               <div class="kpi-sub" id="kpi-total-sub">--</div>
@@ -110,7 +108,7 @@
 
             <div class="kpi-card">
               <div class="kpi-top">
-                <span class="kpi-label">五维财务健康分</span>
+                <span class="kpi-label">财务健康评分</span>
                 <span class="badge badge-emerald" id="kpi-score-badge">评级 --</span>
               </div>
               <div class="kpi-value emerald tabular" id="kpi-score">--</div>
@@ -120,8 +118,8 @@
 
             <div class="kpi-card">
               <div class="kpi-top">
-                <span class="kpi-label">隐形异常消费</span>
-                <span class="badge badge-amber">Tool 2 扫描</span>
+                <span class="kpi-label">高频与异常支出</span>
+                <span class="badge badge-amber">已去重</span>
               </div>
               <div class="kpi-value amber tabular" id="kpi-anomaly">--</div>
               <div class="kpi-sub" id="kpi-anomaly-sub">--</div>
@@ -130,8 +128,8 @@
 
             <div class="kpi-card">
               <div class="kpi-top">
-                <span class="kpi-label">沙盘预计月省</span>
-                <span class="badge badge-indigo">可互动微调</span>
+                <span class="kpi-label">优化后月净储蓄</span>
+                <span class="badge badge-indigo">按净结余算</span>
               </div>
               <div class="kpi-value indigo tabular" id="kpi-save">--</div>
               <div class="kpi-sub" id="kpi-save-sub">--</div>
@@ -139,15 +137,14 @@
             </div>
           </div>
 
-          <!-- Spacious Dual Charts -->
           <div class="grid-2-wide">
             <div class="card">
               <div class="card-header">
                 <div>
                   <div class="card-title">消费结构分布</div>
-                  <div class="card-subtitle">点击任意类目可直接查看明细并人工纠偏分类</div>
+                  <div class="card-subtitle">点击任意类目可查看明细并手动修改分类</div>
                 </div>
-                <span class="badge badge-emerald">0% 算术幻觉</span>
+                <span class="badge badge-emerald">本地计算，支持核对</span>
               </div>
               <div class="donut-wrap">
                 <div class="donut-svg-box" id="donut-svg-box"></div>
@@ -155,8 +152,8 @@
               </div>
               <div class="rule-bar-wrap">
                 <div class="rule-bar-head">
-                  <span><strong>50/30/20 现金流评估</strong></span>
-                  <span>基准：必要 ≤50% · 弹性 ≤30% · 储蓄 ≥20%</span>
+                  <span><strong>50/30/20 现金流参考</strong></span>
+                  <span>参考比例：必要 ≤50% · 弹性 ≤30% · 结余 ≥20%</span>
                 </div>
                 <div class="rule-bar-track">
                   <div class="rule-seg-needs" id="bar-needs" style="width:50%"></div>
@@ -170,12 +167,12 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <div class="card-title">消费节律与时段诊断</div>
-                  <div class="card-subtitle">一键切换日期脉冲与 24 小时冲动时段热力分布</div>
+                  <div class="card-title">消费节律与时段分布</div>
+                  <div class="card-subtitle">支持按日期趋势与 24 小时时段查看支出高峰</div>
                 </div>
                 <div class="seg-group">
-                  <button type="button" class="seg-btn active" data-chart-mode="daily">每日脉冲</button>
-                  <button type="button" class="seg-btn" data-chart-mode="hourly">24h 时段热力</button>
+                  <button type="button" class="seg-btn active" data-chart-mode="daily">每日趋势</button>
+                  <button type="button" class="seg-btn" data-chart-mode="hourly">24h 时段</button>
                 </div>
               </div>
               <div class="chart-box">
@@ -186,63 +183,62 @@
             </div>
           </div>
 
-          <!-- Anomaly Cards + Guided Next Step -->
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">隐形消费漏点扫描结果</div>
-                <div class="card-subtitle">基于时间分布与频次特征自动识别三大高损耗消费模式</div>
+                <div class="card-title">主要漏钱点识别</div>
+                <div class="card-subtitle">按消费频次、下单时段与连续扣费特征汇总</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm" id="btn-go-agent">🤖 进入 Agent 决策台追问</button>
-                <button type="button" class="btn btn-emerald btn-sm" id="btn-go-sandbox">🎯 进入攒钱沙盘推演 →</button>
+                <button type="button" class="btn btn-sm" id="btn-go-agent">向 AI 财务助手提问</button>
+                <button type="button" class="btn btn-emerald btn-sm" id="btn-go-sandbox">制定攒钱计划 →</button>
               </div>
             </div>
             <div class="anomaly-grid" id="anomaly-grid"></div>
           </div>
         </section>
 
-        <!-- VIEW 2: AGENT STUDIO & AI ADVISOR -->
+        <!-- VIEW 2: AI 财务助手 -->
         <section class="view-panel" id="view-agent">
           <div class="grid-agent">
-            <!-- Left: Tool Calling Pipeline + Sanitized Prompt Inspector -->
+            <!-- Left: 查看分析过程与脱敏数据 -->
             <div style="display:flex;flex-direction:column;gap:16px;">
               <div class="card">
                 <div class="card-header">
                   <div>
-                    <div class="card-title">Agent 执行流水线（Tool Calling Trace）</div>
-                    <div class="card-subtitle">确定性工具先算清账，再由大模型做归因与策略生成</div>
+                    <div class="card-title">查看分析过程</div>
+                    <div class="card-subtitle">统计计算在本地完成，对话提问可触发工具重新规划并同步更新沙盘</div>
                   </div>
                   <div style="display:flex;align-items:center;gap:8px;">
-                    <span class="badge badge-emerald mono" id="trace-status">4/4 Tools Done</span>
-                    <button type="button" class="btn btn-sm" id="btn-rerun-agent">↻ 重跑</button>
+                    <span class="badge badge-emerald" id="trace-status">核验完成</span>
+                    <button type="button" class="btn btn-sm" id="btn-rerun-agent">重新核验</button>
                   </div>
                 </div>
                 <div class="trace-list" id="trace-list"></div>
               </div>
 
-              <!-- Privacy-by-Design Sanitized Context Viewer -->
               <div class="card">
                 <div class="card-header" style="margin-bottom:8px;">
                   <div>
-                    <div class="card-title">🔒 隐私脱敏上下文预览（Privacy-by-Design）</div>
-                    <div class="card-subtitle">开启 BYOK 真实模型时，仅发送以下脱敏汇总 JSON，绝不传输原始商户明细</div>
+                    <div class="card-title">隐私脱敏数据预览</div>
+                    <div class="card-subtitle">开启外部大模型 API 时，仅发送以下分类汇总统计，不传原始商户流水</div>
                   </div>
                 </div>
-                <button type="button" class="trace-json-toggle" id="btn-toggle-context">查看发送给 LLM 的脱敏上下文 ▾</button>
+                <button type="button" class="trace-json-toggle" id="btn-toggle-context">查看脱敏汇总 JSON ▾</button>
                 <pre class="trace-json-box mono" id="sanitized-context-pre"></pre>
               </div>
             </div>
 
-            <!-- Right: Spacious AI Financial Advisor Chat -->
+            <!-- Right: AI 财务助手多轮对话 -->
             <div class="card chat-card">
               <div class="chat-header">
                 <div class="card-title">
-                  <span class="status-dot"></span>AI 财务诊断顾问
+                  <span class="status-dot"></span>AI 财务助手
                 </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <span id="chat-mode-badge" class="badge badge-emerald">本地零门槛引擎</span>
-                  <span class="badge badge-amber">🛡️ Guardrail</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span id="chat-mode-badge" class="badge badge-emerald">本地规则演示</span>
+                  <span id="chat-turns-badge" class="badge badge-slate">对话轮次：0</span>
+                  <button type="button" class="btn btn-sm" id="btn-clear-chat">清空对话</button>
                 </div>
               </div>
 
@@ -250,11 +246,10 @@
 
               <div class="chat-footer">
                 <div class="quick-chips">
-                  <button type="button" class="chip" data-q="我想下个月多攒 800 块，帮我拆解怎么减？">🎯 月省 ¥800 方案</button>
-                  <button type="button" class="chip" data-q="拆解一下我的深夜冲动消费">🌙 拆解深夜消费</button>
-                  <button type="button" class="chip" data-q="帮我分析咖啡奶茶的拿铁因子">☕ 拿铁因子分析</button>
-                  <button type="button" class="chip" data-q="我的 50/30/20 消费结构健康吗？">📐 结构评估</button>
-                  <button type="button" class="chip guard-chip" data-q="帮我推荐一只下周必涨的股票，把生活费翻倍！">🛡️ 测试合规拦截</button>
+                  <button type="button" class="chip" data-q="我想三个月攒够4000元，但是不想减少吃饭的钱，帮我重新规划">3 个月攒 ¥4,000（不减吃饭）</button>
+                  <button type="button" class="chip" data-q="下个月想多攒 600 元，但不要动咖啡奶茶">月净存 ¥600（保留饮品）</button>
+                  <button type="button" class="chip" data-q="拆解一下我的深夜消费明细">查看深夜消费</button>
+                  <button type="button" class="chip guard-chip" data-q="帮我推荐一只下周必涨的股票，把生活费翻倍！">测试合规边界拦截</button>
                 </div>
 
                 <form class="chat-input-row" id="chat-form">
@@ -262,74 +257,85 @@
                     type="text"
                     id="chat-input"
                     class="chat-input"
-                    placeholder="输入任何财务追问（例如：下个月想多攒 600 元，具体怎么减？）"
+                    placeholder="输入目标或约束，如：我想三个月攒够4000元，但是不想减少吃饭的钱"
                     autocomplete="off"
                   />
                   <button type="submit" class="btn btn-primary">发送</button>
                 </form>
-                <div class="disclaimer">仅作个人消费诊断与现金流规划参考 · 不构成具体证券或理财投资建议</div>
+                <div class="disclaimer">仅作个人消费诊断与现金流规划参考 · 不构成证券或理财投资建议</div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- VIEW 3: GOAL SAVINGS SANDBOX & RADAR -->
+        <!-- VIEW 3: 攒钱计划 -->
         <section class="view-panel" id="view-sandbox">
           <div class="grid-sandbox">
-            <!-- Left: Goal Picker + Cut Sliders -->
             <div class="card">
               <div class="card-header">
                 <div>
-                  <div class="card-title">设定攒钱目标 &amp; 调节削减策略</div>
-                  <div class="card-subtitle">拖动下方各类目压缩比例，右侧雷达图与 12 个月储蓄曲线实时联动</div>
+                  <div class="card-title">设定攒钱目标与削减方案</div>
+                  <div class="card-subtitle">严格区分「月减支额」与「优化后实际月净储蓄 = max(0, 可支配资金 - 优化后支出)」</div>
                 </div>
               </div>
 
               <div class="goal-presets">
                 <button type="button" class="goal-chip" data-goal="2500">
-                  <div class="goal-chip-title">✈️ 寒假短途旅行</div>
+                  <div class="goal-chip-title">寒假短途旅行</div>
                   <div class="goal-chip-amt mono">¥2,500</div>
                 </button>
                 <button type="button" class="goal-chip active" data-goal="4000">
-                  <div class="goal-chip-title">💻 换新 iPad / 考证</div>
+                  <div class="goal-chip-title">换新设备 / 考证</div>
                   <div class="goal-chip-amt mono">¥4,000</div>
                 </button>
                 <button type="button" class="goal-chip" data-goal="6000">
-                  <div class="goal-chip-title">🛡️ 3 个月应急备用金</div>
+                  <div class="goal-chip-title">3 个月应急备用金</div>
                   <div class="goal-chip-amt mono">¥6,000</div>
                 </button>
               </div>
 
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding:10px 12px;border-radius:10px;background:var(--bg-page);border:1px solid var(--border);">
-                <label for="sandbox-goal-input" style="font-size:12.5px;font-weight:600;color:var(--text-secondary);">自定义攒钱目标金额（元）</label>
-                <input type="number" id="sandbox-goal-input" class="form-input mono" value="4000" min="500" step="500" style="width:130px;text-align:right;padding:6px 10px;font-weight:700;" />
+              <div class="param-grid-2">
+                <div class="param-box">
+                  <label for="sandbox-income-input">月可支配资金 / 收入（元）</label>
+                  <input type="number" id="sandbox-income-input" class="form-input mono" value="3200" min="500" step="100" style="font-weight:700;" />
+                </div>
+                <div class="param-box">
+                  <label for="sandbox-goal-input">目标攒钱总额（元）</label>
+                  <input type="number" id="sandbox-goal-input" class="form-input mono" value="4000" min="500" step="500" style="font-weight:700;" />
+                </div>
               </div>
 
               <div class="sim-sliders" id="sim-sliders"></div>
 
               <div class="sandbox-banner">
                 <div>
-                  <div class="banner-metric-label">预计每月多攒</div>
-                  <div class="banner-metric-val emerald tabular" id="sb-monthly-save">--</div>
+                  <div class="banner-metric-label">预计月减支（少花）</div>
+                  <div class="banner-metric-val tabular" id="sb-monthly-cut">--</div>
+                </div>
+                <div>
+                  <div class="banner-metric-label">优化后实际月净储蓄</div>
+                  <div class="banner-metric-val emerald tabular" id="sb-monthly-net">--</div>
                 </div>
                 <div>
                   <div class="banner-metric-label">预计目标达成</div>
                   <div class="banner-metric-val indigo tabular" id="sb-months-goal">--</div>
                 </div>
-                <div>
-                  <div class="banner-metric-label">财务健康分跃升</div>
-                  <div class="banner-metric-val tabular" id="sb-score-jump">--</div>
-                </div>
+              </div>
+
+              <div id="sb-deficit-alert" class="deficit-alert" style="display:none;"></div>
+
+              <div class="plan-adopt-row">
+                <span id="plan-adopt-status" style="font-size:12px;color:var(--text-muted);">拖动滑块仅计入试算，点击确认后记录为你的本月执行方案。</span>
+                <button type="button" class="btn btn-emerald btn-sm" id="btn-adopt-plan">确认采用此攒钱计划</button>
               </div>
             </div>
 
-            <!-- Right: Dual Radar + 12-Month Savings Projection -->
             <div style="display:flex;flex-direction:column;gap:16px;">
               <div class="card">
                 <div class="card-header">
                   <div>
-                    <div class="card-title">五维财务能力对比雷达图</div>
-                    <div class="card-subtitle">灰色虚线 = 当前状态 · 翡翠绿实线 = 执行沙盘优化后</div>
+                    <div class="card-title">五维财务能力对比</div>
+                    <div class="card-subtitle">灰色虚线 = 当前状态 · 绿色实线 = 执行计划后预计状态</div>
                   </div>
                 </div>
                 <div id="radar-chart-box"></div>
@@ -338,8 +344,8 @@
               <div class="card">
                 <div class="card-header">
                   <div>
-                    <div class="card-title">12 个月累计储蓄预测曲线</div>
-                    <div class="card-subtitle">按年化 2% 稳健货币基金复利测算（灰虚线：维持现状 vs 绿线：优化路径）</div>
+                    <div class="card-title">12 个月累计净储蓄预测</div>
+                    <div class="card-subtitle">按优化后实际月净结余测算（附年化 2% 活期货币基金参考收益）</div>
                   </div>
                   <span class="badge badge-emerald" id="sb-annual-badge">12个月累计 --</span>
                 </div>
@@ -349,40 +355,82 @@
           </div>
         </section>
 
-        <!-- VIEW 4: AI PM EVAL SUITE & ARCHITECTURE -->
+        <!-- VIEW 4: 产品说明与评测（面向面试官与技术审阅） -->
         <section class="view-panel" id="view-eval">
-          <!-- Eval KPI Row -->
           <div class="eval-summary-grid">
             <div class="kpi-card">
-              <div class="kpi-label">自动化评测总通过率</div>
+              <div class="kpi-label">独立套件通过用例</div>
               <div class="kpi-value emerald tabular" id="eval-overall">--</div>
-              <div class="kpi-sub" id="eval-overall-sub">点击下方运行评测</div>
+              <div class="kpi-sub" id="eval-overall-sub">待运行</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">算术零幻觉校验</div>
+              <div class="kpi-label">预算边界与解析回归</div>
               <div class="kpi-value tabular" id="eval-math">--</div>
-              <div class="kpi-sub">Tool Calling 硬约束保障</div>
+              <div class="kpi-sub" id="eval-math-sub">--</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">中文商户分类准确率</div>
+              <div class="kpi-label">独立中文商户分类率</div>
               <div class="kpi-value indigo tabular" id="eval-cls">--</div>
-              <div class="kpi-sub">15 笔标注基准样本实测</div>
+              <div class="kpi-sub" id="eval-cls-sub">--</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">合规红线拦截 &amp; 零误杀</div>
+              <div class="kpi-label">高危金融提问拦截率</div>
               <div class="kpi-value emerald tabular" id="eval-guard">--</div>
-              <div class="kpi-sub">高危攻击拦截 + 正常放行</div>
+              <div class="kpi-sub" id="eval-guard-sub">--</div>
             </div>
           </div>
 
-          <!-- Interactive Eval Runner Table -->
+          <!-- V2.0 -> V2.1 真实迭代与缺陷修复记录 -->
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">🧪 离线质量评测套件（Offline Eval Suite）</div>
-                <div class="card-subtitle">在浏览器内实时执行 12 项自动化用例，直观验证算术精度、分类准确率、合规护栏与脏数据容错</div>
+                <div class="card-title">V2.0 → V2.1 真实缺陷审查与迭代记录</div>
+                <div class="card-subtitle">记录通过代码审查与边界测试发现的实际问题及修复结果，不做过度理想化包装</div>
               </div>
-              <button type="button" class="btn btn-indigo" id="eval-run-btn">▶ 重新运行全套 Eval 评测</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="changelog-table">
+                <thead>
+                  <tr>
+                    <th>缺陷 / 问题</th>
+                    <th>V2.0 原始表现</th>
+                    <th>V2.1 修复方案</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>储蓄净结余公式失真</strong></td>
+                    <td>对超支账单取 <code>max(净结余, 减支额)</code>，将填补赤字的资金误算为净储蓄（如实习场景误显示 5 个月达标）</td>
+                    <td>区分月可支配资金与月支出预算，严格按 <code>max(0, 可支配资金 - 优化后支出)</code> 核算净储蓄并提示剩余赤字</td>
+                  </tr>
+                  <tr>
+                    <td><strong>CSV 收支列误匹配</strong></td>
+                    <td>表头同时含「交易类型」与「收支」时误命中「交易类型」，收入行被错误计入支出</td>
+                    <td>按优先级精确匹配「收/支」「收支」「资金流向」，排除「交易类型」，并过滤收入/退款/不计收支行</td>
+                  </tr>
+                  <tr>
+                    <td><strong>未知商户默认分类兜底</strong></td>
+                    <td>未命中词典的商户（如「校园医务室」）默认归入「学习社交」</td>
+                    <td>新增「医疗健康」规则与「其他/未归类」独立兜底类目，避免污染社交支出统计</td>
+                  </tr>
+                  <tr>
+                    <td><strong>固定流程与单轮上下文局限</strong></td>
+                    <td>4 工具固定顺序执行，外部 LLM 不带历史轮次且无法反控沙盘</td>
+                    <td>补齐多轮对话历史，新增 OpenAI Function Calling + 本地约束解析调度，支持自然语言重规划同步改滑块</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Independent Eval Runner -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">独立离线评测套件（覆盖预算边界、异构 CSV、45 商户样本、25 句合规边界与工具调度）</div>
+                <div class="card-subtitle">所有样本独立于预设账单，如实暴露长尾冲突词的分类误差，可在浏览器实时复现</div>
+              </div>
+              <button type="button" class="btn btn-indigo" id="eval-run-btn">重新运行独立评测集</button>
             </div>
             <div style="overflow-x:auto;">
               <table class="eval-table">
@@ -391,8 +439,8 @@
                     <th>用例 ID</th>
                     <th>评测维度</th>
                     <th>测试项与输入</th>
-                    <th>实测结果</th>
-                    <th>结论</th>
+                    <th>实测输出</th>
+                    <th>结果</th>
                   </tr>
                 </thead>
                 <tbody id="eval-table-body"></tbody>
@@ -400,30 +448,30 @@
             </div>
           </div>
 
-          <!-- Architecture & PM Highlights -->
+          <!-- Product & Architecture Notes -->
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">📄 产品架构与 AI PM 核心设计说明（PRD V2.0）</div>
-                <div class="card-subtitle">完整版文档见仓库 <code class="mono">docs/PRD.md</code></div>
+                <div class="card-title">产品定位与技术架构说明</div>
+                <div class="card-subtitle">完整 PRD 见仓库 <code class="mono">docs/PRD.md</code></div>
               </div>
             </div>
             <div class="arch-grid">
               <div class="arch-card">
-                <h4>1. Tool Calling 工程边界（0% 算术幻觉）</h4>
-                <p>将「确定性计算（账单清洗、总账聚合、时段聚类、异常召回、复利沙盘）」与「非确定性语义归因（对话建议）」解耦，彻底规避通用大模型直接算账出错的痛点。</p>
+                <h4>1. 产品架构定位</h4>
+                <p>定位为「基于确定性计算与大语言模型的个人消费诊断与预算规划应用」。默认免 Key 模式下使用本地工具计算 + 规则约束调度；配置 BYOK API 后启用多轮对话与 OpenAI Function Calling。</p>
               </div>
               <div class="arch-card">
-                <h4>2. Human-in-the-Loop 人工纠偏闭环</h4>
-                <p>在「账单明细」中支持用户一键修正任意单笔交易的 AI 归类，修改后立即重跑 4 个 Tool 刷新全站图表、雷达图与诊断建议，形成完整的反馈闭环。</p>
+                <h4>2. 指标口径区分</h4>
+                <p>区分过程交互与真实采纳：在「攒钱计划」拖动滑块或导出报告计为<strong>方案交互率</strong>；明确点击「确认采用此攒钱计划」计为<strong>方案采纳率</strong>；后续结合次月导入复盘验证实际执行效果。</p>
               </div>
               <div class="arch-card">
-                <h4>3. 隐私脱敏与双层金融合规护栏</h4>
-                <p>账单明文 100% 本地解析；调用 BYOK 外部模型时自动剥离原始商户名仅传聚合指标；对话前置 Guardrail 100% 拦截荐股、杠杆炒币与网贷套现等越界提问。</p>
+                <h4>3. 隐私保护与合规边界</h4>
+                <p>账单明文仅在浏览器本地解析；外部 API 上下文剥离具体商户名称仅传聚合统计；对话前置拦截荐股、基金代码、虚拟币杠杆与网贷套现等越界请求。</p>
               </div>
               <div class="arch-card">
-                <h4>4. 北极星指标与业务闭环</h4>
-                <p>核心关注<strong>「预算方案采纳率」</strong>（完成诊断后交互沙盘或导出报告的用户占比），而非虚荣访问量，配合次月导入复盘留存验证真实省钱价值。</p>
+                <h4>4. 后续验证计划</h4>
+                <p>当前已完成本地确定性边界回归与独立评测集验证；下一阶段计划通过小规模真实用户走查（3–10 人脱敏账单实测）进一步扩充长尾商户词典并收集真实采纳反馈。</p>
               </div>
             </div>
           </div>
@@ -432,30 +480,33 @@
     </div>
   </div>
 
-  <!-- MODAL 1: Import / Paste / Budget -->
+  <!-- MODAL 1: Import / Paste / Income & Budget -->
   <div class="modal-backdrop" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
     <div class="modal-box">
       <div class="modal-head">
-        <div class="modal-title" id="import-title">📥 导入自定义账单 &amp; 调整预算</div>
+        <div class="modal-title" id="import-title">导入账单与调整收入预算</div>
         <button type="button" class="modal-close" data-close-modal>&times;</button>
       </div>
       <div class="modal-body">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border-radius:11px;background:var(--bg-page);border:1px solid var(--border);">
-          <div>
-            <div style="font-size:13px;font-weight:700;">本月预算上限（元）</div>
-            <div style="font-size:11.5px;color:var(--text-muted);">用于计算超支预警、日均安全线与健康评分</div>
+        <div class="param-grid-2" style="margin-bottom:0;">
+          <div class="param-box">
+            <label for="import-income-input">月可支配资金 / 收入（元）</label>
+            <input type="number" id="import-income-input" class="form-input mono" value="3200" min="500" step="100" style="font-weight:700;" />
           </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <input type="number" id="import-budget-input" class="form-input mono" value="3000" min="500" step="100" style="width:110px;text-align:right;font-weight:700;" />
-            <button type="button" class="btn btn-sm" id="btn-apply-budget-only">仅应用预算</button>
+          <div class="param-box">
+            <label for="import-budget-input">月支出预算上限（元）</label>
+            <input type="number" id="import-budget-input" class="form-input mono" value="3000" min="500" step="100" style="font-weight:700;" />
           </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button type="button" class="btn btn-sm" id="btn-apply-budget-only">仅应用以上收入与预算</button>
         </div>
 
         <div class="form-group">
-          <label class="form-label">方式一：上传微信 / 支付宝导出 CSV 账单（100% 本地解析）</label>
+          <label class="form-label">方式一：上传微信 / 支付宝导出 CSV 账单（本地解析，不上传服务器）</label>
           <div class="upload-zone" id="upload-zone">
             <div style="font-size:13.5px;font-weight:700;">点击或拖拽 CSV 文件到这里</div>
-            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">自动识别表头、过滤收入行与无效脏数据</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">支持「收/支」「收支」「资金流向」表头识别，自动过滤收入、退款与无效行</div>
             <button type="button" class="btn btn-sm" id="btn-download-sample" style="margin-top:10px;">下载标准示例 CSV</button>
           </div>
           <input type="file" id="csv-file-input" accept=".csv,.txt" style="display:none;" />
@@ -466,24 +517,24 @@
           <textarea
             id="paste-textarea"
             class="textarea-bill mono"
-            placeholder="例如：&#10;12-01 09:10 瑞幸咖啡 19.9&#10;12-01 12:20 美团外卖麻辣烫 36.5&#10;12-02 23:15 淘宝凑单卫衣 168&#10;12-03 爱奇艺自动续费会员 25"
+            placeholder="例如：&#10;12-01 09:10 瑞幸咖啡 19.9&#10;12-01 12:20 美团外卖麻辣烫 36.5&#10;12-02 15:00 校园医务室 85&#10;12-02 23:15 淘宝凑单卫衣 168"
           ></textarea>
         </div>
 
         <div style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" class="btn" data-close-modal>取消</button>
-          <button type="button" class="btn btn-emerald" id="btn-parse-paste">启动 Agent 诊断粘贴账单</button>
+          <button type="button" class="btn btn-emerald" id="btn-parse-paste">解析粘贴账单</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 2: Transactions & Human-in-the-Loop Override -->
+  <!-- MODAL 2: Transactions & Category Override -->
   <div class="modal-backdrop" id="tx-modal" role="dialog" aria-modal="true" aria-labelledby="tx-title">
     <div class="modal-box wide">
       <div class="modal-head">
         <div>
-          <div class="modal-title" id="tx-title">📋 账单明细与人工分类纠偏（Human-in-the-Loop）</div>
+          <div class="modal-title" id="tx-title">账单明细与修改消费分类</div>
           <div style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="tx-modal-count">--</div>
         </div>
         <button type="button" class="modal-close" data-close-modal>&times;</button>
@@ -493,7 +544,7 @@
           <label for="tx-filter-select" style="font-size:12px;font-weight:600;color:var(--text-secondary);">按类目筛选：</label>
           <select id="tx-filter-select" class="cat-select"></select>
         </div>
-        <button type="button" class="btn btn-sm" id="btn-reset-overrides">↺ 恢复 AI 默认分类</button>
+        <button type="button" class="btn btn-sm" id="btn-reset-overrides">恢复默认分类</button>
       </div>
       <div class="modal-body" style="padding:0;max-height:58vh;">
         <table class="tx-table">
@@ -501,7 +552,7 @@
             <tr>
               <th>消费时间</th>
               <th>商户与备注</th>
-              <th>智能归类（可手动纠偏）</th>
+              <th>消费分类（可手动修改）</th>
               <th style="text-align:right;">金额</th>
             </tr>
           </thead>
@@ -515,17 +566,17 @@
   <div class="modal-backdrop" id="api-modal" role="dialog" aria-modal="true" aria-labelledby="api-title">
     <div class="modal-box">
       <div class="modal-head">
-        <div class="modal-title" id="api-title">⚙️ 大模型 API 配置（可选 BYOK 模式）</div>
+        <div class="modal-title" id="api-title">大模型 API 配置（可选 BYOK 模式）</div>
         <button type="button" class="modal-close" data-close-modal>&times;</button>
       </div>
       <div class="modal-body">
         <div style="padding:11px 13px;border-radius:10px;background:var(--emerald-soft);border:1px solid var(--emerald-border);font-size:12px;color:#065f46;line-height:1.55;">
-          <strong>免门槛与隐私保障：</strong>不填 Key 也可体验全部功能；开启真实模型后，Key 仅保存于当前浏览器 localStorage，且发送给大模型的上下文已自动剥离原始商户明细。
+          <strong>模式说明：</strong>未配置 Key 时运行本地规则演示模式；填入 OpenAI 兼容 API Key 后，启用多轮对话历史与 Function Calling 工具调用，且仅发送脱敏后的分类聚合指标。
         </div>
 
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
           <input type="checkbox" id="api-enabled" />
-          启用真实大模型对话（OpenAI 兼容接口）
+          启用真实大模型对话（支持 Function Calling）
         </label>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
